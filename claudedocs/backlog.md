@@ -12,7 +12,7 @@ Geparkeerde ideeën. Nog niet gebouwd.
 - `tello-py-<levelId>`: de Python-code per level.
 - `tello-level`: het laatst gekozen level.
 
-Dit gaat verloren bij een andere computer of als de browser gewist wordt. De docentlink `?alles` is nu de noodoplossing.
+Dit gaat verloren bij een andere computer of als de browser gewist wordt. De docentlink `?docent` (of `?alles`) is nu de noodoplossing.
 
 **Open vragen:**
 
@@ -29,28 +29,17 @@ Dit gaat verloren bij een andere computer of als de browser gewist wordt. De doc
 
 ## Uit de code-review van 2 december 2026 (nog open)
 
-Al opgelost: tabblad bevriest bij geneste repeats, knoppen die vast bleven staan, Stop tijdens `wait`, Python opnieuw laden na een mislukte poging, checks die op commentaar afgingen, Python-lussen met `except Exception`, contrast van knop, focusring en statuskleuren.
+Al opgelost: tabblad bevriest bij geneste repeats, knoppen die vast bleven staan, Stop tijdens `wait`, Python opnieuw laden na een mislukte poging, checks die op commentaar afgingen, Python-lussen met `except Exception`, contrast van knop, focusring en statuskleuren. In de tweede ronde: `is_flying`, `stop()`, `query_battery()` en `get_current_state()`; `time.sleep` telt niet meer mee voor de grens; de drone springt niet meer na een tabwissel; "Opnieuw beginnen" werkt in één klik tijdens een missie; Esc+Tab verlaat de editor; tabbladen met pijltjestoetsen en ARIA; missielog met `role="log"`; aantal suggesties wordt voorgelezen; knoppen om de camera te draaien.
 
-**Python-simulatie (verschilt van de echte drone):**
+**Python-simulatie (verschilt van de echte drone, bewust nog niet aangepast):**
 
-- `move_down` onder de 20 cm wordt stil aangepast; de echte Tello geeft een fout.
-- Twee keer `takeoff()` geeft geen fout; djitellopy wel.
-- Ontbrekende methodes: `is_flying`, `stop()`, `query_battery()`, `get_current_state()`.
-- `time.sleep` telt mee voor de grens van 400 commando's.
+- `move_down` onder de 20 cm wordt stil aangepast. Het is niet zeker of de echte Tello dan een fout geeft; eerst testen met een echte drone.
+- Twee keer `takeoff()` geeft geen fout. Ook dit eerst nagaan op de echte drone.
 - Echt waterdicht stoppen van oneindige lussen, ook met een kale `except:`, kan alleen met Python in een Web Worker (`terminate()`).
-
-**Gedrag:**
-
-- Na wisselen van browsertab "teleporteert" de drone en worden botsingen en ringen overgeslagen.
-- "Opnieuw beginnen" tijdens een missie stopt alleen; een tweede klik is nodig om te resetten.
 
 **Toegankelijkheid:**
 
-- Tab in de editor zet spaties; toetsenbordgebruikers komen er alleen met Shift+Tab uit.
-- Tabbladen missen pijltjestoetsen en ARIA-koppelingen (tabpanel).
-- De missielog wordt niet voorgelezen (`role="log"`).
-- De suggestielijst is geen volledig combobox-patroon.
-- Rondkijken in de 3D-zaal kan alleen met slepen.
+- De suggestielijst is geen volledig combobox-patroon (het aantal wordt wel voorgelezen).
 
 **Performance (zwakke laptops):**
 
@@ -70,4 +59,4 @@ Al opgelost: tabblad bevriest bij geneste repeats, knoppen die vast bleven staan
 
 - **FPV tijdens een flip:** het camerabeeld draait nu niet mee met de salto (bewuste keuze). Eventueel als optie.
 - **Meer suggesties in de editor:** nu alleen na `tello.`. Ook voor `time.sleep`, `print` en eigen variabelen zou een echte code-editor nodig zijn (bijvoorbeeld CodeMirror).
-- **Docentlink `?alles`:** studenten kunnen deze ontdekken. Bij echte voortgangsregistratie vervangen door iets dat alleen de docent kan.
+- **Docentlink `?docent`:** zet alle levels open en toont de knop "Oplossing (docent)". Studenten kunnen deze link ontdekken, en `js/solutions.js` is gewoon op te vragen. Bij echte voortgangsregistratie vervangen door iets dat alleen de docent kan.

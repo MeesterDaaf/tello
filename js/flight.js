@@ -79,6 +79,9 @@ const Flight=(()=>{
    if(!landedOn)for(const p of pads)if(Math.hypot(c.x-p.x,c.y-p.y)<25&&c.h<3)landedOn=p.id;}
   return{tookoff:S.tookoff,crashed:S.crashed,landedOn,rings:rings.filter(r=>r.passed).length};}
 
- return{S,ctl,on,exec,land,step,reset,result,surf,
+ /* Tabblad was verborgen sinds `since` (geen frames): zet de lopende beweging stil op dat moment,
+    anders springt de drone naar het eind en slaat hij de botsingscontrole onderweg over. */
+ function resume(since){if(tw)tw.t0+=performance.now()-Math.max(since,tw.t0);}
+ return{S,ctl,on,exec,land,step,reset,result,surf,resume,
   get busy(){return!!tw;},get tables(){return tables;},get rings(){return rings;}};
 })();

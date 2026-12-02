@@ -6,9 +6,10 @@ const world=createWorld($('#scene'));
 const pyStatus=t=>{$('#pystat').textContent=' · '+t;};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const done=new Set((store.get('tello-done')||'').split(',').filter(Boolean));
-const ALL=new URLSearchParams(location.search).has('alles'); /* docentlink: Tello-simulator.html?alles */
+const q=new URLSearchParams(location.search),DOCENT=q.has('docent')||q.has('alles'); /* docentlink: Tello-simulator.html?docent (alles werkt ook): alles open + oplossingknop */
+if(DOCENT){const sc=document.createElement('script');sc.src='js/solutions.js';sc.onload=()=>setMode(mode);document.body.appendChild(sc);}
 /* Open als het vorige level gehaald is of niets te halen heeft (zoals Vrij oefenen). */
-function unlocked(l){const i=LEVELS.indexOf(l),prev=LEVELS[i-1];return ALL||!prev||!prev.checks.length||done.has(prev.id);}
+function unlocked(l){const i=LEVELS.indexOf(l),prev=LEVELS[i-1];return DOCENT||!prev||!prev.checks.length||done.has(prev.id);}
 const modesOf=l=>(l.modes||['python']).filter(m=>m!=='blocks'||Blocks);
 const saved=LEVELS.find(l=>l.id===store.get('tello-level'));
 let LV=saved&&unlocked(saved)?saved:LEVELS[0],mode='python';
@@ -23,7 +24,8 @@ function showChecks(res){
 Flight.on.say=say;Flight.on.log=log;
 $('#zoomIn').addEventListener('click',()=>world?.zoom(0.8));
 $('#zoomOut').addEventListener('click',()=>world?.zoom(1.25));
-$('#view').addEventListener('change',e=>{$('#zoomIn').hidden=$('#zoomOut').hidden=e.target.value==='fpv';});
+$('#orbL').addEventListener('click',()=>world?.orbit(-0.4));$('#orbR').addEventListener('click',()=>world?.orbit(0.4));
+$('#view').addEventListener('change',e=>{for(const id of ['#zoomIn','#zoomOut','#orbL','#orbR'])$(id).hidden=e.target.value==='fpv';});
 if(!world)say('De 3D-weergave kon niet laden. Controleer je internetverbinding en herlaad de pagina.','bad');
 
 /* ---------- levels ---------- */
@@ -53,21 +55,26 @@ const setCode=v=>{code.value=v;codeLines.clear();codeLines.refresh();};
 setCode(Commands.PRESETS.rings);
 if(Blocks){Blocks.build(Commands.parse(code.value).tree);new ResizeObserver(()=>{if(!$('#edB').hidden)Blocks.resize();}).observe($('#edB'));}
 $('#starter').addEventListener('click',()=>{PyEditor.set(pyDefault());say('Starterscode teruggezet.');});
+$('#solution').addEventListener('click',()=>{PyEditor.set(SOLUTIONS[LV.id]);say('Oplossing geladen. Druk op Start om hem te laten vliegen.');});
 $('#libq').addEventListener('input',e=>Library.render($('#lib'),e.target.value,PyEditor.insert));
 Library.render($('#lib'),'',PyEditor.insert);
 PyEditor.setCompletions(Library.methods());
+const TABS=[[$('#tabP'),'python'],[$('#tabC'),'code'],[$('#tabB'),'blocks']];
 function setMode(m){
  if(!modesOf(LV).includes(m))return;mode=m;
- $('#tabP').setAttribute('aria-selected',m==='python');$('#tabC').setAttribute('aria-selected',m==='code');$('#tabB').setAttribute('aria-selected',m==='blocks');
+ for(const[t,v]of TABS){const on=v===m;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;}
  $('#edP').hidden=m!=='python';$('#edC').hidden=m!=='code';$('#edB').hidden=m!=='blocks';
- $('#preset').hidden=m==='python';$('#libCard').hidden=m!=='python';$('#starter').hidden=m!=='python';$('#convRow').hidden=m==='python';
+ $('#preset').hidden=m==='python';$('#libCard').hidden=$('#pyHint').hidden=m!=='python';$('#starter').hidden=m!=='python';$('#solution').hidden=!(m==='python'&&typeof SOLUTIONS!=='undefined'&&SOLUTIONS[LV.id]);$('#convRow').hidden=m==='python';
  $('#conv').textContent=m==='blocks'?'Toon als code':'Maak blokken van deze code';
  if(m==='blocks')Blocks.resize();
  $('#pystat').hidden=m!=='python';
  if(m==='python')Python.load(pyStatus);}
-$('#tabP').addEventListener('click',()=>setMode('python'));
-$('#tabC').addEventListener('click',()=>setMode('code'));
-$('#tabB').addEventListener('click',()=>setMode('blocks'));
+for(const[t,v]of TABS)t.addEventListener('click',()=>setMode(v));
+/* Tabbladen met pijltjes, Home en End (WAI-ARIA tabs-patroon); alleen de zichtbare tellen mee. */
+$('.tabs').addEventListener('keydown',e=>{
+ const vis=TABS.filter(([t])=>!t.hidden),i=vis.findIndex(([,v])=>v===mode),n=vis.length;
+ const j={ArrowRight:i+1,ArrowLeft:i-1+n,Home:0,End:n-1}[e.key];if(j===undefined)return;
+ e.preventDefault();const[t,v]=vis[j%n];setMode(v);t.focus();});
 $('#conv').addEventListener('click',()=>{
  if(mode==='blocks'){setCode(Blocks.toText()||'# Zet blokken onder "bij start"');setMode('code');}
  else{const p=Commands.parse(code.value);if(p.err){say(p.err,'bad');return;}Blocks.build(p.tree);setMode('blocks');}});
@@ -105,6 +112,7 @@ async function run(){
   else if(ctl.stopReq&&!S.crashed&&S.flying){say('Missie gestopt. De drone landt.');await Flight.land();}
  }catch(e){console.error(e);say(e.message,'bad');log(e.message,'bad');markLine(e.message,cur?.line);if(S.flying&&!S.crashed)await Flight.land().catch(()=>{});}
  finally{Blocks?.highlight(null);ctl.running=false;$('#now').textContent='–';setUI();} /* knoppen nooit vast */
+ if(resetAfter){resetAfter=false;reset();return;}
  if(!m||m.err)return;
  if(!ctl.stopReq||S.crashed||ctl.lowBat)finish(m);else if(!S.crashed)say('Missie gestopt.');}
 /* Code zonder commentaar en tekst tussen aanhalingstekens, zodat "# gebruik een for-lus" geen check afvinkt. */
@@ -122,7 +130,9 @@ function finish(m){
  else say('Missie voltooid!','ok');}
 $('#run').addEventListener('click',run);
 $('#stop').addEventListener('click',()=>{ctl.stopReq=true;});
-$('#reset').addEventListener('click',()=>{if(ctl.running)ctl.stopReq=true;else reset();});
+let resetAfter=false; /* Opnieuw beginnen tijdens een missie: eerst stoppen/landen, dan resetten */
+$('#reset').addEventListener('click',()=>{if(ctl.running){ctl.stopReq=true;resetAfter=true;}else reset();});
+let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=performance.now();else Flight.resume(hiddenAt);});
 
 /* ---------- export naar Python ---------- */
 const ipEl=$('#droneIp'),IP_RE=/^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/;

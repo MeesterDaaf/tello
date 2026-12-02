@@ -120,6 +120,7 @@ function createWorld(fig){
 
  return{
   zoom,
+  orbit:d=>{th+=d;},
   /* Bouwt de objecten van een level opnieuw op en wist het vliegspoor. */
   reset(level,tables){build(level,tables);tn=0;tg.setDrawRange(0,0);},
   render};

@@ -27,7 +27,8 @@ def _surface(x, y):
             h = max(h, t['h'])
     return h
 def _add(op, arg=None, dur=1.0):
-    if _dead[0] or sum(1 for r in _rec if r['op'] != 'print') >= 400:
+    # wachten telt niet mee: een lus met time.sleep(0.1) die op een sensor wacht is geen oneindige lus
+    if _dead[0] or sum(1 for r in _rec if r['op'] not in ('print', 'wait')) >= 400:
         _halt("Meer dan 400 commando's. Zit er een oneindige lus in je code?")
     _rec.append({'op': op, 'arg': arg, 'line': _line()})
     _st['bat'] = max(0.0, _st['bat'] - dur * 0.13)
@@ -130,6 +131,16 @@ class Tello:
         return int(_st['bat'])
     def get_yaw(self):
         return int(round(((_st['yaw'] + 180) % 360) - 180))
+    @property
+    def is_flying(self):
+        return _st['fly']
+    def query_battery(self):
+        return self.get_battery()
+    def get_current_state(self):
+        return {'bat': self.get_battery(), 'h': self.get_height(), 'tof': self.get_distance_tof(),
+                'yaw': self.get_yaw(), 'pitch': 0, 'roll': 0, 'templ': 50, 'temph': 52, 'time': 0}
+    def stop(self):
+        self._f('stop')  # zweef op de plek: in de simulator verandert er niets
     def get_flight_time(self): return 0
     def get_temperature(self): return 50
     def set_speed(self, x): pass
@@ -158,7 +169,7 @@ def _sleep(s):
         raise TelloException('time.sleep: geef een getal.')
     if not s >= 0:  # vangt ook NaN
         raise TelloException('time.sleep: geef een positief getal.')
-    _add('wait', min(s, 30.0), s)
+    _add('wait', min(s, 30.0), min(s, 30.0))  # batterij loopt even lang leeg als de simulator wacht
 time.sleep = _sleep
 def _print(*a, sep=' ', end='\n', **k):
     if _dead[0] or len(_rec) > 3000:

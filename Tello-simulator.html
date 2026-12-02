@@ -26,6 +26,8 @@
             <div class="fig" id="scene">
                 <div class="hud" id="msg" role="status">Kies een level en klik op Missie starten.</div>
                 <div class="follow">
+                    <button type="button" id="orbL" aria-label="Camera naar links draaien">⟲</button>
+                    <button type="button" id="orbR" aria-label="Camera naar rechts draaien">⟳</button>
                     <button type="button" id="zoomIn" aria-label="Inzoomen">+</button>
                     <button type="button" id="zoomOut" aria-label="Uitzoomen">−</button>
                     <label>Camera <select id="view">
@@ -54,7 +56,7 @@
             </div>
             <div class="card">
                 <h2>Missielog</h2>
-                <ol id="log">
+                <ol id="log" role="log" aria-label="Missielog">
                     <li class="empty">Nog niets gevlogen.</li>
                 </ol>
                 <p class="small">Sleep in de zaal om rond te kijken; zoom met scrollen, knijpen of de knoppen + en −. Kies bij Camera "Vanuit de drone" om te zien wat de drone ziet. Je start op platform H en
@@ -64,9 +66,9 @@
         <section class="col">
             <div class="card">
                 <div class="row">
-                    <div class="tabs" role="tablist"><button role="tab" id="tabP"
-                            aria-selected="true">Python</button><button role="tab" id="tabC"
-                            aria-selected="false">Code</button><button role="tab" id="tabB"
+                    <div class="tabs" role="tablist"><button role="tab" id="tabP" aria-controls="edP"
+                            aria-selected="true">Python</button><button role="tab" id="tabC" aria-controls="edC"
+                            aria-selected="false">Code</button><button role="tab" id="tabB" aria-controls="edB"
                             aria-selected="false">Blokken</button></div>
                     <select id="preset" aria-label="Voorbeeldmissie laden" hidden>
                         <option value="">Voorbeeld laden…</option>
@@ -76,12 +78,14 @@
                         <option value="empty">Lege missie</option>
                     </select>
                     <button id="starter">Starterscode terugzetten</button>
+                    <button id="solution" hidden>Oplossing (docent)</button>
                 </div>
-                <div class="ed" id="edP"><textarea id="pycode" spellcheck="false" aria-label="Python-code"></textarea>
+                <div class="ed" id="edP" role="tabpanel" aria-labelledby="tabP"><textarea id="pycode" spellcheck="false" aria-label="Python-code" aria-describedby="pyHint"></textarea>
                 </div>
-                <div class="ed" id="edC" hidden><textarea id="code" spellcheck="false"
+                <p class="small" id="pyHint">Tab springt in. Uit de editor: eerst Esc, dan Tab.</p>
+                <div class="ed" id="edC" role="tabpanel" aria-labelledby="tabC" hidden><textarea id="code" spellcheck="false"
                         aria-label="Missiecode"></textarea></div>
-                <div class="ed" id="edB" hidden>
+                <div class="ed" id="edB" role="tabpanel" aria-labelledby="tabB" hidden>
                     <div id="blk"></div>
                 </div>
                 <div class="btns"><button id="run" class="pri">Missie starten</button><button id="stop" disabled>Stop en

@@ -7,7 +7,8 @@ const LIB=[
   ['end()','tello.end()','Sluit de verbinding netjes af aan het eind van je programma.','']]],
  ['Opstijgen en landen',[
   ['takeoff()','tello.takeoff()','Stijg op naar ongeveer 80 cm.',''],
-  ['land()','tello.land()','Land recht onder de drone. Eindig je missie hier altijd mee.','']]],
+  ['land()','tello.land()','Land recht onder de drone. Eindig je missie hier altijd mee.',''],
+  ['stop()','tello.stop()','Stop de huidige beweging en blijf zweven op de plek.','']]],
  ['Bewegen',[
   ['move_forward(x)','tello.move_forward(100)','Vlieg x cm vooruit.','20–500 cm, heel getal'],
   ['move_back(x)','tello.move_back(100)','Vlieg x cm achteruit.','20–500 cm, heel getal'],
@@ -30,7 +31,8 @@ const LIB=[
   ['get_height()','hoogte = tello.get_height()','Hoogte in cm.','geeft een int'],
   ['get_distance_tof()','afstand = tello.get_distance_tof()','Afstand recht naar beneden in cm, tot de vloer of een tafel.','geeft een int'],
   ['get_battery()','batterij = tello.get_battery()','Batterij in procent.','geeft een int'],
-  ['get_yaw()','draaiing = tello.get_yaw()','Hoeveel graden de drone gedraaid is sinds de start, van -180 tot 180.','geeft een int']]],
+  ['get_yaw()','draaiing = tello.get_yaw()','Hoeveel graden de drone gedraaid is sinds de start, van -180 tot 180.','geeft een int'],
+  ['is_flying','if tello.is_flying:','True als de drone in de lucht is, anders False. Zonder haakjes: het is een eigenschap, geen functie.','geeft True of False']]],
  ['Instellingen en camera',[
   ['set_speed(x)','tello.set_speed(50)','Stel de vliegsnelheid in. Heeft in de simulator geen effect.','10–100 cm/s'],
   ['streamon()','tello.streamon()','Zet de videostream aan. Werkt alleen met de echte drone.',''],
@@ -52,6 +54,6 @@ function render(el,q,onPick){
  if(!n){const p=document.createElement('p');p.className='small';p.textContent='Geen methode gevonden.';el.appendChild(p);}}
 /* Alle tello.-methodes als suggesties: {name, desc, call} met call = deel na "tello.". */
 const methods=()=>LIB.flatMap(([,items])=>items).filter(([,s])=>s.includes('tello.'))
- .map(([name,snip,desc])=>({name,desc,call:snip.slice(snip.indexOf('tello.')+6)}));
+ .map(([name,snip,desc])=>({name,desc,call:snip.slice(snip.indexOf('tello.')+6).replace(/:$/,'')}));
 return{render,methods};
 })();

@@ -34,10 +34,12 @@ const PyEditor=(ta=>{
  let items=[],hits=[],act=0,cw=0;
  const box=document.createElement('ul');box.className='ac';box.id='ac';box.setAttribute('role','listbox');box.hidden=true;
  ta.parentElement.appendChild(box);
+ /* aantal suggesties voor schermlezers */
+ const live=document.createElement('span');live.className='sr-only';live.setAttribute('aria-live','polite');ta.parentElement.appendChild(live);
  ta.setAttribute('aria-autocomplete','list');ta.setAttribute('aria-controls','ac');
  /* "tello.mo" vlak voor de cursor -> match met het getypte deel in [1]. */
  const typed=()=>/\btello\.(\w*)$/.exec(ta.value.slice(0,ta.selectionStart));
- function hide(){box.hidden=true;hits=[];ta.removeAttribute('aria-activedescendant');}
+ function hide(){live.textContent='';box.hidden=true;hits=[];ta.removeAttribute('aria-activedescendant');}
  function mark(){[...box.children].forEach((li,i)=>li.setAttribute('aria-selected',i===act));ta.setAttribute('aria-activedescendant','ac'+act);box.children[act].scrollIntoView({block:'nearest'});}
  /* Zet de lijst onder de cursor (of erboven als er onderin geen plek is). Monospace: kolom x tekenbreedte. */
  function place(){
@@ -59,6 +61,7 @@ const PyEditor=(ta=>{
    const li=document.createElement('li');li.id='ac'+i;li.setAttribute('role','option');
    const b=document.createElement('b');b.textContent=it.name;const s=document.createElement('span');s.textContent=it.desc;li.append(b,s);
    li.addEventListener('mousedown',e=>{e.preventDefault();pick(i);});box.appendChild(li);});
+  if(box.hidden)live.textContent=hits.length===1?'1 suggestie':hits.length+' suggesties';
   box.hidden=false;mark();place();}
  /* Vervangt het getypte deel door de aanroep en selecteert het eerste getal, zoals bij de bibliotheek. */
  function pick(i){
@@ -70,7 +73,10 @@ const PyEditor=(ta=>{
  ta.addEventListener('blur',hide);ta.addEventListener('click',hide);ta.addEventListener('scroll',hide);
 
  ta.addEventListener('input',()=>{save();show();});
+ let escOut=false; /* Esc en dan Tab: focus verlaat de editor (anders vangt Tab hem op) */
  ta.addEventListener('keydown',e=>{
+  if(e.key==='Tab'&&escOut){escOut=false;return;}
+  escOut=e.key==='Escape'&&box.hidden;
   if(!box.hidden){
    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;mark();return;}
    if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();pick(act);return;}
