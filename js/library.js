@@ -50,5 +50,8 @@ function render(el,q,onPick){
    if(lim){const l=document.createElement('i');l.textContent=lim;b.appendChild(l);}
    b.addEventListener('click',()=>onPick(snip));el.appendChild(b);}}
  if(!n){const p=document.createElement('p');p.className='small';p.textContent='Geen methode gevonden.';el.appendChild(p);}}
-return{render};
+/* Alle tello.-methodes als suggesties: {name, desc, call} met call = deel na "tello.". */
+const methods=()=>LIB.flatMap(([,items])=>items).filter(([,s])=>s.includes('tello.'))
+ .map(([name,snip,desc])=>({name,desc,call:snip.slice(snip.indexOf('tello.')+6)}));
+return{render,methods};
 })();

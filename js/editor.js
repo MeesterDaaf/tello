@@ -1,11 +1,59 @@
-/* Python-editor: bewaart code per opslagsleutel, Tab/Enter-inspringen en snippets invoegen. */
+/* Python-editor: bewaart code per opslagsleutel, Tab/Enter-inspringen, snippets invoegen
+   en suggesties na "tello." (lijst komt via setCompletions). */
 const PyEditor=(ta=>{
  let key='';
  const save=()=>store.set(key,ta.value);
- ta.addEventListener('input',save);
+
+ /* ---------- suggesties ---------- */
+ let items=[],hits=[],act=0,cw=0;
+ const box=document.createElement('ul');box.className='ac';box.id='ac';box.setAttribute('role','listbox');box.hidden=true;
+ ta.parentElement.appendChild(box);
+ ta.setAttribute('aria-autocomplete','list');ta.setAttribute('aria-controls','ac');
+ /* "tello.mo" vlak voor de cursor -> match met het getypte deel in [1]. */
+ const typed=()=>/\btello\.(\w*)$/.exec(ta.value.slice(0,ta.selectionStart));
+ function hide(){box.hidden=true;hits=[];ta.removeAttribute('aria-activedescendant');}
+ function mark(){[...box.children].forEach((li,i)=>li.setAttribute('aria-selected',i===act));ta.setAttribute('aria-activedescendant','ac'+act);box.children[act].scrollIntoView({block:'nearest'});}
+ /* Zet de lijst onder de cursor (of erboven als er onderin geen plek is). Monospace: kolom x tekenbreedte. */
+ function place(){
+  const cs=getComputedStyle(ta);
+  if(!cw){const c=document.createElement('canvas').getContext('2d');c.font=cs.font;cw=c.measureText('M').width;}
+  const lines=ta.value.slice(0,ta.selectionStart).split('\n'),row=lines.length-1,col=lines[row].length,lh=parseFloat(cs.lineHeight);
+  let top=parseFloat(cs.paddingTop)+(row+1)*lh-ta.scrollTop;
+  if(top+box.offsetHeight>ta.clientHeight)top-=lh+box.offsetHeight;
+  const left=parseFloat(cs.paddingLeft)+col*cw-ta.scrollLeft;
+  box.style.top=Math.max(0,top)+'px';box.style.left=Math.max(0,Math.min(ta.clientWidth-box.offsetWidth,left))+'px';}
+ function show(){
+  const m=typed();if(!m){hide();return;}
+  const q=m[1].toLowerCase(),starts=i=>i.call.toLowerCase().startsWith(q);
+  hits=items.filter(i=>i.call.toLowerCase().includes(q)).sort((a,b)=>starts(b)-starts(a));
+  if(!hits.length){hide();return;}
+  act=0;box.innerHTML='';
+  hits.forEach((it,i)=>{
+   const li=document.createElement('li');li.id='ac'+i;li.setAttribute('role','option');
+   const b=document.createElement('b');b.textContent=it.name;const s=document.createElement('span');s.textContent=it.desc;li.append(b,s);
+   li.addEventListener('mousedown',e=>{e.preventDefault();pick(i);});box.appendChild(li);});
+  box.hidden=false;mark();place();}
+ /* Vervangt het getypte deel door de aanroep en selecteert het eerste getal, zoals bij de bibliotheek. */
+ function pick(i){
+  const m=typed(),it=hits[i];hide();if(!m||!it)return;
+  const end=ta.selectionStart,start=end-m[1].length;
+  ta.setRangeText(it.call,start,end,'end');
+  const num=/-?\d+/.exec(it.call);if(num)ta.setSelectionRange(start+num.index,start+num.index+num[0].length);
+  save();}
+ ta.addEventListener('blur',hide);ta.addEventListener('click',hide);ta.addEventListener('scroll',hide);
+
+ ta.addEventListener('input',()=>{save();show();});
  ta.addEventListener('keydown',e=>{
+  if(!box.hidden){
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;mark();return;}
+   if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();pick(act);return;}
+   if(e.key==='Escape'){e.preventDefault();hide();return;}
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight')hide();}
   if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();ta.setRangeText('    ',ta.selectionStart,ta.selectionEnd,'end');save();}
+  /* Enter vlak voor de laatste ")" (na het invullen van een getal) gaat eerst naar het eind van de regel. */
+  if(e.key==='Enter'&&ta.selectionStart===ta.selectionEnd){const rest=ta.value.slice(ta.selectionStart).split('\n')[0];if(/^\)+$/.test(rest))ta.setSelectionRange(ta.selectionStart+rest.length,ta.selectionStart+rest.length);}
   if(e.key==='Enter'){const s=ta.selectionStart,line=ta.value.slice(0,s).split('\n').pop();let ind=line.match(/^\s*/)[0];if(/:\s*$/.test(line))ind+='    ';if(ind){e.preventDefault();ta.setRangeText('\n'+ind,s,ta.selectionEnd,'end');save();}}});
+
  /* Zet snip op de regel van de cursor (of eronder) en selecteert het eerste getal. */
  function insert(snip){
   const v=ta.value,pos=ta.selectionStart;
@@ -22,5 +70,7 @@ const PyEditor=(ta=>{
   /* Opent de code onder `k`; zonder opgeslagen code wordt def() gebruikt. */
   open(k,def){key=k;ta.value=store.get(k)??def();},
   set(v){ta.value=v;save();},
-  insert};
+  insert,
+  /* list: [{name, desc, call}], call = wat na "tello." komt, bv. "move_forward(100)". */
+  setCompletions(list){items=list;}};
 })($('#pycode'));

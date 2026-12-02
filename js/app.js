@@ -50,6 +50,7 @@ if(Blocks){Blocks.build(Commands.parse(code.value).tree);new ResizeObserver(()=>
 $('#starter').addEventListener('click',()=>{PyEditor.set(pyDefault());say('Starterscode teruggezet.');});
 $('#libq').addEventListener('input',e=>Library.render($('#lib'),e.target.value,PyEditor.insert));
 Library.render($('#lib'),'',PyEditor.insert);
+PyEditor.setCompletions(Library.methods());
 function setMode(m){
  if(!modesOf(LV).includes(m))return;mode=m;
  $('#tabP').setAttribute('aria-selected',m==='python');$('#tabC').setAttribute('aria-selected',m==='code');$('#tabB').setAttribute('aria-selected',m==='blocks');
