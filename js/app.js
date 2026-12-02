@@ -1,0 +1,128 @@
+/* App: koppelt de pagina aan levels, editors, Python, simulatie (Flight) en 3D-zaal (World). */
+{
+const S=Flight.S,ctl=Flight.ctl;
+const levelSel=$('#level'),logEl=$('#log'),checksEl=$('#checks'),code=$('#code');
+const world=createWorld($('#scene'));
+const pyStatus=t=>{$('#pystat').textContent=t;};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let LV=LEVELS.find(l=>l.id===store.get('tello-level'))||LEVELS[0],mode='python';
+const done=new Set((store.get('tello-done')||'').split(',').filter(Boolean));
+
+/* ---------- meldingen ---------- */
+function say(t,k){const m=$('#msg');m.textContent=t;m.className='hud'+(k?' '+k:'');}
+function log(t,k){const e=logEl.querySelector('.empty');if(e)e.remove();const li=document.createElement('li');li.textContent=t;if(k)li.className=k;logEl.appendChild(li);while(logEl.children.length>120)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight;}
+function showChecks(res){
+ checksEl.innerHTML='';
+ if(!LV.checks.length){const li=document.createElement('li');li.textContent='Geen checklist in dit level.';checksEl.appendChild(li);return;}
+ for(const[t,f]of LV.checks){const li=document.createElement('li');li.textContent=t;if(res)li.className=f(res)?'ok':'bad';checksEl.appendChild(li);}}
+Flight.on.say=say;Flight.on.log=log;
+if(!world)say('De 3D-weergave kon niet laden. Controleer je internetverbinding en herlaad de pagina.','bad');
+
+/* ---------- levels ---------- */
+function fillLevels(){levelSel.innerHTML='';for(const l of LEVELS){const o=document.createElement('option');o.value=l.id;o.textContent=(done.has(l.id)?'✓ ':'')+l.name;levelSel.appendChild(o);}levelSel.value=LV.id;}
+const pyDefault=()=>typeof LV.py==='function'?LV.py():LV.py;
+const loadPy=()=>PyEditor.open('tello-py-'+LV.id,pyDefault);
+function reset(quiet){
+ Flight.reset(LV);world?.reset(LV,Flight.tables);
+ $('#goal').textContent=LV.goal;showChecks(null);
+ if(!quiet)say(LV.random?'Nieuwe vlucht: de tafel staat nu ergens anders.':'Klaar voor een nieuwe vlucht.');}
+levelSel.addEventListener('change',()=>{
+ LV=LEVELS.find(l=>l.id===levelSel.value)||LEVELS[0];store.set('tello-level',LV.id);loadPy();reset(true);
+ logEl.innerHTML='<li class="empty">Nog niets gevlogen.</li>';say('Lees de opdracht en klik op Missie starten.');});
+
+/* ---------- editors en tabs ---------- */
+code.value=Commands.PRESETS.rings;
+if(Blocks){Blocks.build(Commands.parse(code.value).tree);new ResizeObserver(()=>{if(!$('#edB').hidden)Blocks.resize();}).observe($('#edB'));}
+else $('#tabB').disabled=true;
+$('#starter').addEventListener('click',()=>{PyEditor.set(pyDefault());say('Starterscode teruggezet.');});
+$('#libq').addEventListener('input',e=>Library.render($('#lib'),e.target.value,PyEditor.insert));
+Library.render($('#lib'),'',PyEditor.insert);
+function setMode(m){
+ if(m==='blocks'&&!Blocks)return;mode=m;
+ $('#tabP').setAttribute('aria-selected',m==='python');$('#tabC').setAttribute('aria-selected',m==='code');$('#tabB').setAttribute('aria-selected',m==='blocks');
+ $('#edP').hidden=m!=='python';$('#edC').hidden=m!=='code';$('#edB').hidden=m!=='blocks';
+ $('#preset').hidden=m==='python';$('#libCard').hidden=m!=='python';$('#starter').hidden=m!=='python';$('#convRow').hidden=m==='python';
+ $('#conv').textContent=m==='blocks'?'Toon als code':'Maak blokken van deze code';
+ if(m==='blocks')Blocks.resize();
+ if(m==='python')Python.load(pyStatus);}
+$('#tabP').addEventListener('click',()=>setMode('python'));
+$('#tabC').addEventListener('click',()=>setMode('code'));
+$('#tabB').addEventListener('click',()=>setMode('blocks'));
+$('#conv').addEventListener('click',()=>{
+ if(mode==='blocks'){code.value=Blocks.toText()||'# Zet blokken onder "bij start"';setMode('code');}
+ else{const p=Commands.parse(code.value);if(p.err){say(p.err,'bad');return;}Blocks.build(p.tree);setMode('blocks');}});
+$('#preset').addEventListener('change',e=>{const v=e.target.value;if(!v)return;code.value=Commands.PRESETS[v];Blocks?.build(Commands.parse(code.value).tree);e.target.value='';say('Voorbeeld geladen.');});
+/* Tekst van de huidige tekst/blokken-editor. */
+const commandText=()=>mode==='blocks'?Blocks.toText():code.value;
+
+/* ---------- missie ---------- */
+function setUI(){$('#run').disabled=ctl.running;$('#stop').disabled=!ctl.running;levelSel.disabled=ctl.running;}
+async function getMission(){
+ if(mode==='python'){const m=await Python.run(PyEditor.value,Flight.tables,pyStatus);return m.err?m:{...m,text:PyEditor.value};}
+ const txt=commandText();
+ if(mode==='blocks'&&!txt.trim())return{err:'Zet je blokken onder "bij start".'};
+ const p=Commands.parse(txt);if(p.err)return{err:p.err};
+ return{cmds:p.cmds,text:txt};}
+async function run(){
+ if(ctl.running||Flight.busy)return;
+ if(S.crashed||S.tookoff)reset(true);
+ ctl.running=true;ctl.stopReq=false;setUI();logEl.innerHTML='';showChecks(null);
+ const m=await getMission();
+ if(m.err){say(m.err,'bad');log(m.err,'bad');ctl.running=false;setUI();return;}
+ say('Missie loopt…');let step=0;
+ try{
+  for(const c of m.cmds){if(ctl.stopReq)break;
+   if(c.op==='print'){await Flight.exec(c);continue;}
+   step++;log(`${mode==='python'?`Regel ${c.line}`:`Stap ${step}`}: ${c.raw}`);$('#now').textContent=c.raw;
+   if(mode==='blocks')Blocks.highlight(c.line);
+   await Flight.exec(c);if(S.crashed)break;await sleep(200);}
+  if(m.pyErr&&!S.crashed&&!ctl.stopReq){say(m.pyErr,'bad');log(m.pyErr,'bad');if(S.flying){log('Je programma stopte door een fout. De drone landt zelf.');await Flight.land();}}
+  else if(ctl.stopReq&&!S.crashed&&S.flying){say('Missie gestopt. De drone landt.');await Flight.land();}
+ }catch(e){say(e.message,'bad');log(e.message,'bad');if(S.flying&&!S.crashed)await Flight.land();}
+ Blocks?.highlight(null);
+ ctl.running=false;$('#now').textContent='–';setUI();
+ if(!ctl.stopReq||S.crashed||ctl.lowBat)finish(m);else if(!S.crashed)say('Missie gestopt.');}
+function finish(m){
+ const res={...Flight.result(),code:m.text||''};
+ showChecks(res);
+ if(S.crashed||m.pyErr)return;
+ if(S.flying){say('Missie klaar, maar de drone zweeft nog. Eindig met land().','bad');return;}
+ if(LV.checks.length&&LV.checks.every(([,f])=>f(res))){
+  say(`${LV.name} gehaald!`,'ok');log('Level gehaald!','ok');
+  if(!done.has(LV.id)){done.add(LV.id);store.set('tello-done',[...done].join(','));fillLevels();}}
+ else if(LV.checks.length)say('Missie klaar, maar nog niet alles in de checklist is groen.','bad');
+ else say('Missie voltooid!','ok');}
+$('#run').addEventListener('click',run);
+$('#stop').addEventListener('click',()=>{ctl.stopReq=true;});
+$('#reset').addEventListener('click',()=>{if(ctl.running)ctl.stopReq=true;else reset();});
+
+/* ---------- export naar Python ---------- */
+$('#py').addEventListener('click',async()=>{
+ const pre=$('#pyout'),btn=$('#py');let txt;
+ if(mode==='python')txt=PyEditor.value;
+ else{const p=Commands.parse(commandText());if(p.err){say(p.err,'bad');return;}txt=Commands.toPy(p.tree);}
+ pre.textContent=txt;pre.hidden=false;
+ try{await navigator.clipboard.writeText(txt);btn.textContent='Gekopieerd!';}
+ catch(_){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Geselecteerd: kopieer met Cmd+C';}
+ setTimeout(()=>{btn.textContent='Kopieer als Python';},2500);});
+
+/* ---------- telemetrie ---------- */
+function telemetry(){
+ $('#tH').textContent=Math.round(S.y*100)+' cm';
+ const b=Math.round(S.bat);$('#tB').textContent=b+'%';const bb=$('#tBb');bb.style.width=b+'%';bb.style.background=b<20?'var(--bad)':b<50?'var(--acc)':'var(--ok)';
+ $('#tY').textContent=Math.round((((-S.yaw*180/Math.PI)%360)+360)%360)+'°';
+ $('#tP').textContent=Math.round(S.x*100)+', '+Math.round((2-S.z)*100);
+ const rings=Flight.rings;$('#tR').textContent=rings.length?rings.filter(r=>r.passed).length+' / '+rings.length:'–';
+ $('#tS').textContent=S.crashed?'Crash':!S.flying?'Grond':'Vliegt';}
+
+/* ---------- start ---------- */
+fillLevels();loadPy();setMode('python');reset(true);
+let last=performance.now(),tick=0;
+function frame(now){
+ const dt=Math.min(0.05,(now-last)/1000);last=now;
+ Flight.step(dt,now);
+ world?.render(S,Flight.rings,Flight.surf(),$('#follow').checked,dt);
+ if(++tick%6===0)telemetry();
+ requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+}

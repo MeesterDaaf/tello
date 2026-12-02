@@ -1,921 +1,135 @@
 <!DOCTYPE html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tello-simulator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-/* VOICE: vrolijk en helder, lesmateriaal voor de klas
-IDEA: een gymzaal waar je een geprogrammeerde Tello laat vliegen, met een scorebord en een opdrachtkaart
-PICTURE: 3D-zaal met esdoornvloer, ringen, platforms en de drone met vliegspoor
-COLOUR and TYPE: zaalblauw, esdoorn, oranje accent; Barlow Condensed + Barlow
-LAYOUT: zaal, scorebord en opdracht links, programmeren rechts; gestapeld op smal scherm */
-:root{color-scheme:light dark;--bg:light-dark(#eef2f9,#0b1120);--panel:light-dark(#fff,#141c2f);--ink:light-dark(#101a2e,#e7ecf6);--mute:light-dark(#56627c,#9aa6bf);--line:light-dark(#dbe1ed,#263049);--soft:light-dark(#f3f6fb,#1b2540);--blue:#1747a6;--acc:#ff6b1a;--ok:#1f9d55;--bad:#d93636}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
-.top{background:var(--blue);color:#fff;padding-bottom:clamp(18px,2.4vw,28px)}
-.in{max-width:1320px;margin:0 auto}
-h1{font:700 clamp(34px,5vw,50px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px;text-wrap:balance}
-.top p{margin:0;max-width:70ch;opacity:.92}
-h2{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin:0}
-.main{max-width:calc(1320px + 8vw);margin:0 auto;display:grid;gap:20px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
-@media(max-width:960px){.main{grid-template-columns:minmax(0,1fr)}}
-.col{display:grid;gap:16px}
-.fig{position:relative;height:clamp(320px,50vh,560px);border-radius:14px;overflow:hidden;background:#9fc3e8;touch-action:none;cursor:grab}
-.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hud{position:absolute;left:12px;top:12px;z-index:2;background:rgba(10,20,45,.8);color:#fff;padding:8px 12px;border-radius:10px;font-size:15px;pointer-events:none;width:fit-content;max-width:calc(100% - 24px)}
-.hud.ok{background:rgba(22,120,64,.92)}.hud.bad{background:rgba(190,40,40,.92)}
-.follow{position:absolute;right:12px;bottom:12px;z-index:2;background:rgba(255,255,255,.92);color:#101a2e;padding:6px 10px;border-radius:999px;font-size:14px;display:flex;gap:6px;align-items:center;cursor:pointer}
-button,select{font:600 15px Barlow,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 14px;cursor:pointer}
-button:hover{border-color:var(--blue)}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button:disabled{opacity:.45;cursor:not-allowed}
-button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.tele{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
-@media(max-width:760px){.tele{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.tile{background:var(--panel);padding:8px 12px}
-.tile b{display:block;font:700 clamp(20px,2.2vw,26px)/1.15 "Barlow Condensed",sans-serif;white-space:nowrap}
-.tile span{font-size:13px;color:var(--mute)}
-.bar{height:5px;background:var(--soft);border-radius:3px;margin-top:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:100%}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-#level{flex:1 1 240px}
-.goal{margin:0 0 8px}
-.checks{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.checks li{display:flex;gap:8px;align-items:baseline;font-size:15px}
-.checks li::before{content:"○";width:1.2em;flex:none;color:var(--mute);font-weight:700}
-.checks li.ok::before{content:"✓";color:var(--ok)}.checks li.bad::before{content:"✗";color:var(--bad)}
-.tabs{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
-.tabs button{border:0;min-height:38px;background:transparent;border-radius:9px}
-.tabs button[aria-selected=true]{background:var(--blue);color:#fff}
-.ed{height:clamp(380px,56vh,620px);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
-#blk{position:absolute;inset:0}
-textarea{display:block;width:100%;height:100%;font:14.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);color:var(--ink);border:0;padding:12px;resize:none;tab-size:4;white-space:pre;overflow:auto}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.btns button{flex:1 1 auto}
-.small{font-size:14px;color:var(--mute);margin:10px 0 0}
-#now{font-weight:600;color:var(--ink)}
-code{font-size:.92em;overflow-wrap:anywhere}
-ol{margin:10px 0 0;padding-left:22px;max-height:200px;overflow:auto;font-size:14px}
-ol li{padding:2px 0}li.ok{color:var(--ok)}li.bad{color:var(--bad)}li.pr{color:var(--blue);font-family:ui-monospace,Menlo,monospace;font-size:13px}li.empty{list-style:none;margin-left:-22px;color:var(--mute)}
-:root[data-theme=dark] li.pr{color:#8fb0ff}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) li.pr{color:#8fb0ff}}
-pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;overflow-x:auto;margin:10px 0 0}
-.lib{max-height:380px;overflow:auto;margin-top:6px;border-top:1px solid var(--line)}
-.lib h3{font:700 15px/1.2 Barlow,sans-serif;color:var(--mute);margin:12px 0 4px}
-.m{display:block;width:100%;text-align:left;min-height:0;padding:8px 10px;margin:0 0 4px;border-radius:9px;background:var(--soft);font-weight:400}
-.m b{font:600 14px ui-monospace,Menlo,Consolas,monospace;color:var(--blue);overflow-wrap:anywhere}
-:root[data-theme=dark] .m b{color:#8fb0ff}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .m b{color:#8fb0ff}}
-.m span{display:block;font-size:14px;color:var(--ink);margin-top:2px}
-.m i{display:inline-block;font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
-#libq{font:15px Barlow,sans-serif;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--soft);color:var(--ink);flex:1 1 180px;max-width:260px}
-details summary{cursor:pointer;font-weight:600;font-size:14px;margin-top:10px}
-</style></head><body>
-<header class="band top"><div class="in">
-<h1>Tello-simulator</h1>
-<p>Programmeer een virtuele Tello EDU in een gymzaal van 10 bij 10 meter. Kies een level, schrijf je missie in Python, code of blokken, en de checklist laat zien of je de opdracht gehaald hebt.</p>
-</div></header>
-<main class="band main">
-<section class="col">
- <div class="fig" id="scene"><div class="hud" id="msg" role="status">Kies een level en klik op Missie starten.</div>
-  <label class="follow"><input type="checkbox" id="follow"> Camera volgt drone</label></div>
- <div class="tele">
-  <div class="tile"><span>Hoogte</span><b id="tH">0 cm</b></div>
-  <div class="tile"><span>Batterij</span><b id="tB">100%</b><div class="bar"><i id="tBb"></i></div></div>
-  <div class="tile"><span>Richting</span><b id="tY">0°</b></div>
-  <div class="tile"><span>Positie x, y</span><b id="tP">0, 0</b></div>
-  <div class="tile"><span>Ringen</span><b id="tR">–</b></div>
-  <div class="tile"><span>Status</span><b id="tS">Grond</b></div>
- </div>
- <div class="card">
-  <div class="row"><h2>Opdracht</h2><select id="level" aria-label="Level kiezen"></select></div>
-  <p class="goal" id="goal"></p>
-  <ul class="checks" id="checks"></ul>
- </div>
- <div class="card"><h2>Missielog</h2><ol id="log"><li class="empty">Nog niets gevlogen.</li></ol>
-  <p class="small">Sleep in de zaal om rond te kijken en scroll om te zoomen. Je start op platform H en kijkt naar voren: x is rechts, y is vooruit, in cm.</p></div>
-</section>
-<section class="col">
- <div class="card">
-  <div class="row">
-   <div class="tabs" role="tablist"><button role="tab" id="tabP" aria-selected="true">Python</button><button role="tab" id="tabC" aria-selected="false">Code</button><button role="tab" id="tabB" aria-selected="false">Blokken</button></div>
-   <select id="preset" aria-label="Voorbeeldmissie laden" hidden><option value="">Voorbeeld laden…</option><option value="rings">Ringenparcours</option><option value="square">Vierkant met herhaling</option><option value="flips">Flipshow</option><option value="empty">Lege missie</option></select>
-   <button id="starter">Starterscode terugzetten</button>
-  </div>
-  <div class="ed" id="edP"><textarea id="pycode" spellcheck="false" aria-label="Python-code"></textarea></div>
-  <div class="ed" id="edC" hidden><textarea id="code" spellcheck="false" aria-label="Missiecode"></textarea></div>
-  <div class="ed" id="edB" hidden><div id="blk"></div></div>
-  <div class="btns"><button id="run" class="pri">Missie starten</button><button id="stop" disabled>Stop en land</button><button id="reset">Opnieuw beginnen</button></div>
-  <div class="btns" id="convRow" hidden><button id="conv">Toon als code</button></div>
-  <p class="small">Nu: <span id="now">–</span> · <span id="pystat">Python wordt geladen…</span></p>
-  <details><summary>Hoe werkt het?</summary>
-   <p class="small"><b>Python:</b> schrijf echte djitellopy-code, precies zoals voor de echte drone. Je code wordt eerst helemaal uitgevoerd, daarna vliegt de drone de commando's na. <code>print()</code> verschijnt in de missielog op het moment dat die regel aan de beurt is. Sensoren als <code>get_distance_tof()</code> en <code>get_height()</code> geven de waarde op dat moment van de vlucht.</p>
-   <p class="small"><b>Code:</b> één commando per regel: <code>takeoff</code>, <code>land</code>, <code>forward/back/left/right/up/down 20–500</code>, <code>cw/ccw 1–360</code>, <code>flip f/b/l/r</code>, <code>wait</code> seconden, <code>repeat 4</code> … <code>end</code>.</p>
-   <p class="small"><b>Blokken:</b> klik blokken vast onder <b>bij start</b>. Weggooien: sleep een blok terug naar de lijst.</p>
-   <p class="small">Net als de echte Tello: bewegingen 20–500 cm in hele getallen, flippen alleen boven 50% batterij, en tegen een muur, het plafond of een tafel vliegen is een crash.</p>
-  </details>
- </div>
- <div class="card" id="libCard">
-  <div class="row" style="margin-bottom:4px"><h2>Tello-bibliotheek</h2><input id="libq" type="search" placeholder="Zoek een methode…" aria-label="Zoek in de bibliotheek"></div>
-  <p class="small" style="margin-top:0">Alle methodes van het <code>tello</code>-object. Klik erop om de regel op de plek van je cursor in je code te zetten; het getal staat dan al geselecteerd zodat je het meteen kunt aanpassen.</p>
-  <div class="lib" id="lib"></div>
- </div>
- <div class="card">
-  <div class="row"><h2>Naar je echte Tello</h2><button id="py">Kopieer als Python</button></div>
-  <p class="small" style="margin-top:0">Python-code uit de simulator werkt ongewijzigd met de echte drone (<code>pip install djitellopy</code>). Code en blokken worden eerst omgezet naar Python.</p>
-  <pre id="pyout" hidden></pre>
- </div>
-</section>
-</main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://unpkg.com/blockly@10.4.3/blockly.min.js"></script>
-<script src="https://unpkg.com/blockly@10.4.3/msg/nl.js"></script>
-<script>
-{
-const $=s=>document.querySelector(s);
-const store={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}}};
+<html lang="nl">
 
-/* ---------- levels ---------- */
-const ringsAlong=(pts,h)=>pts.slice(1).map((p,i)=>{const a=pts[i],dx=p[0]-a[0],dy=p[1]-a[1];return{x:(a[0]+p[0])/2,y:(a[1]+p[1])/2,h,d:Math.atan2(dx,dy)*180/Math.PI};});
-function poly(n,side){const pts=[[0,0]];let x=0,y=0,h=0;for(let i=0;i<n;i++){x+=Math.sin(h*Math.PI/180)*side;y+=Math.cos(h*Math.PI/180)*side;pts.push([x,y]);h+=360/n;}return pts;}
-const WP4=[[0,0],[100,180],[280,120],[250,-120],[0,-100]],WP6=[[0,0],[-200,150],[-150,350],[100,300],[0,100]];
-const HEAD=`from djitellopy import Tello
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Tello-simulator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
 
-tello = Tello()
-tello.connect()
-`;
-const LEVELS=[
- {id:'vrij',name:'Vrij oefenen',goal:'Geen opdracht: probeer van alles uit. Vlieg bijvoorbeeld door de drie ringen.',
-  rings:[{x:0,y:200,h:120,d:0},{x:100,y:300,h:120,d:90},{x:200,y:400,h:170,d:0}],pads:[],checks:[],
-  py:HEAD+`print("Batterij:", tello.get_battery(), "%")
+<body>
+    <header class="band top">
+        <div class="in">
+            <h1>Tello-simulator</h1>
+            <p>Programmeer een virtuele Tello EDU in een gymzaal van 10 bij 10 meter. Kies een level, schrijf je missie
+                in Python, code of blokken, en de checklist laat zien of je de opdracht gehaald hebt.</p>
+        </div>
+    </header>
+    <main class="band main">
+        <section class="col">
+            <div class="fig" id="scene">
+                <div class="hud" id="msg" role="status">Kies een level en klik op Missie starten.</div>
+                <label class="follow"><input type="checkbox" id="follow"> Camera volgt drone</label>
+            </div>
+            <div class="tele">
+                <div class="tile"><span>Hoogte</span><b id="tH">0 cm</b></div>
+                <div class="tile"><span>Batterij</span><b id="tB">100%</b>
+                    <div class="bar"><i id="tBb"></i></div>
+                </div>
+                <div class="tile"><span>Richting</span><b id="tY">0°</b></div>
+                <div class="tile"><span>Positie x, y</span><b id="tP">0, 0</b></div>
+                <div class="tile"><span>Ringen</span><b id="tR">–</b></div>
+                <div class="tile"><span>Status</span><b id="tS">Grond</b></div>
+            </div>
+            <div class="card">
+                <div class="row">
+                    <h2>Opdracht</h2><select id="level" aria-label="Level kiezen"></select>
+                </div>
+                <p class="goal" id="goal"></p>
+                <ul class="checks" id="checks"></ul>
+            </div>
+            <div class="card">
+                <h2>Missielog</h2>
+                <ol id="log">
+                    <li class="empty">Nog niets gevlogen.</li>
+                </ol>
+                <p class="small">Sleep in de zaal om rond te kijken en scroll om te zoomen. Je start op platform H en
+                    kijkt naar voren: x is rechts, y is vooruit, in cm.</p>
+            </div>
+        </section>
+        <section class="col">
+            <div class="card">
+                <div class="row">
+                    <div class="tabs" role="tablist"><button role="tab" id="tabP"
+                            aria-selected="true">Python</button><button role="tab" id="tabC"
+                            aria-selected="false">Code</button><button role="tab" id="tabB"
+                            aria-selected="false">Blokken</button></div>
+                    <select id="preset" aria-label="Voorbeeldmissie laden" hidden>
+                        <option value="">Voorbeeld laden…</option>
+                        <option value="rings">Ringenparcours</option>
+                        <option value="square">Vierkant met herhaling</option>
+                        <option value="flips">Flipshow</option>
+                        <option value="empty">Lege missie</option>
+                    </select>
+                    <button id="starter">Starterscode terugzetten</button>
+                </div>
+                <div class="ed" id="edP"><textarea id="pycode" spellcheck="false" aria-label="Python-code"></textarea>
+                </div>
+                <div class="ed" id="edC" hidden><textarea id="code" spellcheck="false"
+                        aria-label="Missiecode"></textarea></div>
+                <div class="ed" id="edB" hidden>
+                    <div id="blk"></div>
+                </div>
+                <div class="btns"><button id="run" class="pri">Missie starten</button><button id="stop" disabled>Stop en
+                        land</button><button id="reset">Opnieuw beginnen</button></div>
+                <div class="btns" id="convRow" hidden><button id="conv">Toon als code</button></div>
+                <p class="small">Nu: <span id="now">–</span> · <span id="pystat">Python wordt geladen…</span></p>
+                <details>
+                    <summary>Hoe werkt het?</summary>
+                    <p class="small"><b>Python:</b> schrijf echte djitellopy-code, precies zoals voor de echte drone. Je
+                        code wordt eerst helemaal uitgevoerd, daarna vliegt de drone de commando's na.
+                        <code>print()</code> verschijnt in de missielog op het moment dat die regel aan de beurt is.
+                        Sensoren als <code>get_distance_tof()</code> en <code>get_height()</code> geven de waarde op dat
+                        moment van de vlucht.</p>
+                    <p class="small"><b>Code:</b> één commando per regel: <code>takeoff</code>, <code>land</code>,
+                        <code>forward/back/left/right/up/down 20–500</code>, <code>cw/ccw 1–360</code>,
+                        <code>flip f/b/l/r</code>, <code>wait</code> seconden, <code>repeat 4</code> … <code>end</code>.
+                    </p>
+                    <p class="small"><b>Blokken:</b> klik blokken vast onder <b>bij start</b>. Weggooien: sleep een blok
+                        terug naar de lijst.</p>
+                    <p class="small">Net als de echte Tello: bewegingen 20–500 cm in hele getallen, flippen alleen boven
+                        50% batterij, en tegen een muur, het plafond of een tafel vliegen is een crash.</p>
+                </details>
+            </div>
+            <div class="card" id="libCard">
+                <div class="row" style="margin-bottom:4px">
+                    <h2>Tello-bibliotheek</h2><input id="libq" type="search" placeholder="Zoek een methode…"
+                        aria-label="Zoek in de bibliotheek">
+                </div>
+                <p class="small" style="margin-top:0">Alle methodes van het <code>tello</code>-object. Klik erop om de
+                    regel op de plek van je cursor in je code te zetten; het getal staat dan al geselecteerd zodat je
+                    het meteen kunt aanpassen.</p>
+                <div class="lib" id="lib"></div>
+            </div>
+            <div class="card">
+                <div class="row">
+                    <h2>Naar je echte Tello</h2><button id="py">Kopieer als Python</button>
+                </div>
+                <p class="small" style="margin-top:0">Python-code uit de simulator werkt ongewijzigd met de echte drone
+                    (<code>pip install djitellopy</code>). Code en blokken worden eerst omgezet naar Python.</p>
+                <pre id="pyout" hidden></pre>
+            </div>
+        </section>
+    </main>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://unpkg.com/blockly@10.4.3/blockly.min.js"></script>
+    <script src="https://unpkg.com/blockly@10.4.3/msg/nl.js"></script>
+    <script src="js/util.js"></script>
+    <script src="js/levels.js"></script>
+    <script src="js/commands.js"></script>
+    <script src="js/blocks.js"></script>
+    <script src="js/python.js"></script>
+    <script src="js/editor.js"></script>
+    <script src="js/library.js"></script>
+    <script src="js/flight.js"></script>
+    <script src="js/world.js"></script>
+    <script src="js/app.js"></script>
+</body>
 
-tello.takeoff()
-tello.move_up(40)
-tello.move_forward(200)
-tello.land()
-`},
- {id:'l1',name:'Level 1 · Eerste vlucht',goal:'Stijg op bij H, vlieg 250 cm recht vooruit en land precies op platform B.',
-  rings:[],pads:[{id:'B',x:0,y:250}],
-  checks:[['Opgestegen',r=>r.tookoff],['Geland op platform B',r=>r.landedOn==='B'],['Geen botsing',r=>!r.crashed]],
-  py:HEAD+`
-tello.takeoff()
-# TODO: vlieg naar platform B (250 cm recht vooruit)
-
-tello.land()
-`},
- {id:'l2',name:'Level 2 · Vierkant (zonder lus)',goal:'Vlieg rechtsom een vierkant met zijden van 150 cm door alle 4 de ringen en land weer op H. Schrijf elke beweging uit: nog zonder lus.',
-  rings:ringsAlong(poly(4,150),80),pads:[],
-  checks:[['Alle 4 ringen gehaald',r=>r.rings===4],['Geland op H',r=>r.landedOn==='H'],['Nog geen lus gebruikt',r=>!/\b(for|while|repeat)\b/.test(r.code)]],
-  py:HEAD+`tello.takeoff()
-
-# TODO: vlieg een vierkant van 150 cm rechtsom.
-# Schrijf elke beweging en elke draai uit, nog zonder lus.
-
-tello.land()
-`},
- {id:'l2l',name:'Level 3 · Vierkant met lus',goal:'Hetzelfde vierkant als level 2, maar nu met een lus. Je code mag maximaal 10 regels zijn (lege regels en commentaar tellen niet mee).',
-  rings:ringsAlong(poly(4,150),80),pads:[],
-  checks:[['Alle 4 ringen gehaald',r=>r.rings===4],['Geland op H',r=>r.landedOn==='H'],['Code gebruikt een lus',r=>/\b(for|while|repeat)\b/.test(r.code)],['Maximaal 10 regels code',r=>codeLines(r.code)<=10]],
-  py:()=>{const own=store.get('tello-py-l2');return(own?'# Je code van level 2. Maak hem korter met een lus.\n'+own:HEAD+`tello.takeoff()
-tello.move_forward(150)
-tello.rotate_clockwise(90)
-tello.move_forward(150)
-tello.rotate_clockwise(90)
-tello.move_forward(150)
-tello.rotate_clockwise(90)
-tello.move_forward(150)
-tello.rotate_clockwise(90)
-tello.land()
-
-# TODO: welke regels herhalen zich? Vervang ze door een for-lus.
-`);}},
- {id:'l3',name:'Level 4 · Zeshoek',goal:'Schrijf een functie veelhoek(tello, n, zijde) en vlieg daarmee een zeshoek met zijden van 120 cm door alle 6 ringen. Land weer op H.',
-  rings:ringsAlong(poly(6,120),80),pads:[],
-  checks:[['Alle 6 ringen gehaald',r=>r.rings===6],['Geland op H',r=>r.landedOn==='H'],['Functie met parameters (def)',r=>/def\s+\w+\s*\(\s*\w+/.test(r.code)]],
-  py:`from djitellopy import Tello
-
-
-def veelhoek(tello, n, zijde):
-    # TODO: vlieg een regelmatige veelhoek met n zijden (rechtsom)
-    pass
-
-
-tello = Tello()
-tello.connect()
-tello.takeoff()
-veelhoek(tello, 6, 120)
-tello.land()
-`},
- {id:'l4',name:'Level 5 · Waypoints',goal:'Vlieg op 100 cm hoogte de route (0, 0) → (100, 180) → (280, 120) → (250, -120) → (0, -100) door alle 4 de ringen en land op platform C. Bereken afstand en richting met math.',
-  rings:ringsAlong(WP4,100),pads:[{id:'C',x:0,y:-100}],
-  checks:[['Alle 4 ringen gehaald',r=>r.rings===4],['Geland op platform C',r=>r.landedOn==='C'],['Route staat in een lijst',r=>/\[\s*\(/.test(r.code)]],
-  py:`import math
-from djitellopy import Tello
-
-route = [(0, 0), (100, 180), (280, 120), (250, -120), (0, -100)]
-
-tello = Tello()
-tello.connect()
-tello.takeoff()
-tello.move_up(20)          # naar 100 cm hoogte
-
-richting = 0               # kompasrichting: 0 = vooruit, 90 = rechts
-for i in range(1, len(route)):
-    x0, y0 = route[i - 1]
-    x1, y1 = route[i]
-    # TODO: bereken afstand en kompasrichting naar het volgende punt
-    # TODO: draai naar die richting en vlieg de afstand
-    pass
-
-tello.land()
-`},
- {id:'l5',name:'Level 6 · Zoek de tafel',goal:'Recht voor je staat een tafel, maar waar en hoe hoog verschilt bij elke reset. Stijg op naar 150 cm, zoek de tafel met get_distance_tof() en land erop.',
-  rings:[],pads:[],random:true,
-  checks:[['Geland op de tafel',r=>r.landedOn==='tafel'],['Gebruikt get_distance_tof()',r=>/get_distance_tof\s*\(/.test(r.code)],['Gebruikt een while-lus',r=>/\bwhile\b/.test(r.code)],['Geen botsing',r=>!r.crashed]],
-  py:HEAD+`tello.takeoff()
-tello.move_up(70)          # naar 150 cm hoogte
-
-start = tello.get_distance_tof()
-print("Afstand tot de vloer:", start, "cm")
-
-# TODO: vlieg in stappen van 20 cm vooruit tot je boven de tafel bent
-# while ...:
-
-tello.land()
-`},
- {id:'l6',name:'Level 7 · Veilige controller',goal:'Bouw class DroneController en vlieg op 120 cm hoogte de route (0, 0) → (-200, 150) → (-150, 350) → (100, 300) → (0, 100) door alle 4 de ringen. Land op platform D, en zorg met try/finally dat de drone altijd landt.',
-  rings:ringsAlong(WP6,120),pads:[{id:'D',x:0,y:100}],
-  checks:[['Alle 4 ringen gehaald',r=>r.rings===4],['Geland op platform D',r=>r.landedOn==='D'],['Code gebruikt een klasse',r=>/^\s*class\s+\w+/m.test(r.code)],['Gebruikt try/finally',r=>/\btry\s*:[\s\S]*\bfinally\s*:/.test(r.code)]],
-  py:`import math
-from djitellopy import Tello
-
-route = [(0, 0), (-200, 150), (-150, 350), (100, 300), (0, 100)]
-
-
-class DroneController:
-    def __init__(self, tello):
-        self.tello = tello
-        self.x = 0
-        self.y = 0
-        self.richting = 0
-
-    def vlieg_naar(self, x, y):
-        # TODO: draai en vlieg naar (x, y), werk daarna positie en richting bij
-        pass
-
-    def land(self):
-        self.tello.land()
-
-
-tello = Tello()
-tello.connect()
-drone = DroneController(tello)
-
-# TODO: zet dit in try/finally zodat de drone altijd landt
-tello.takeoff()
-tello.move_up(40)          # naar 120 cm hoogte
-for x, y in route[1:]:
-    drone.vlieg_naar(x, y)
-drone.land()
-`}];
-let LV=LEVELS[0],tables=[];
-function codeLines(c){return c.split('\n').filter(l=>l.trim()&&!l.trim().startsWith('#')).length;}
-const done=new Set((store.get('tello-done')||'').split(',').filter(Boolean));
-const levelSel=$('#level');
-function fillLevels(){levelSel.innerHTML='';for(const l of LEVELS){const o=document.createElement('option');o.value=l.id;o.textContent=(done.has(l.id)?'✓ ':'')+l.name;levelSel.appendChild(o);}levelSel.value=LV.id;}
-fillLevels();
-
-/* ---------- tekstcommando's ---------- */
-const PRESETS={
-rings:`# Ringenparcours (level Vrij oefenen)
-takeoff
-up 40
-forward 200
-forward 100
-cw 90
-forward 200
-up 50
-ccw 90
-forward 200
-land`,
-square:`# Een vierkant van 1 meter
-takeoff
-repeat 4
-  forward 100
-  cw 90
-end
-land`,
-flips:`# Flipshow (batterij moet boven 50% zijn)
-takeoff
-up 50
-flip f
-wait 1
-flip b
-cw 360
-flip l
-land`,
-empty:`takeoff
-land`};
-const code=$('#code'),pycode=$('#pycode');code.value=PRESETS.rings;
-const RANGE={forward:[20,500],back:[20,500],left:[20,500],right:[20,500],up:[20,500],down:[20,500],cw:[1,360],ccw:[1,360],wait:[0.1,30],repeat:[1,20]};
-function parse(txt){
- const root=[],stack=[root],lines=txt.split('\n');
- for(let i=0;i<lines.length;i++){
-  const raw=lines[i].trim(),n=i+1;if(!raw||raw.startsWith('#'))continue;
-  const parts=raw.toLowerCase().split(/\s+/),op=parts[0],a=parts[1],cur=stack[stack.length-1];
-  if(parts.length>2)return{err:`Regel ${n}: te veel woorden in "${raw}".`};
-  if(op==='end'){if(stack.length<2)return{err:`Regel ${n}: "end" zonder "repeat".`};stack.pop();continue;}
-  if(op==='takeoff'||op==='land'){if(a)return{err:`Regel ${n}: "${op}" heeft geen getal nodig.`};cur.push({op,raw,line:n});continue;}
-  if(op==='flip'){if(!['f','b','l','r'].includes(a))return{err:`Regel ${n}: gebruik flip f, flip b, flip l of flip r.`};cur.push({op,arg:a,raw,line:n});continue;}
-  if(RANGE[op]){const v=Number(a),[lo,hi]=RANGE[op];
-   if(!a||!isFinite(v)||v<lo||v>hi||(op!=='wait'&&!Number.isInteger(v)))return{err:`Regel ${n}: "${op}" heeft een ${op!=='wait'?'heel ':''}getal tussen ${lo} en ${hi} nodig.`};
-   const node={op,arg:v,raw,line:n};cur.push(node);if(op==='repeat'){node.body=[];stack.push(node.body);}continue;}
-  return{err:`Regel ${n}: onbekend commando "${parts[0]}".`};}
- if(stack.length>1)return{err:'Er mist een "end" bij een "repeat".'};
- const flat=[];(function f(ns){for(const x of ns){if(x.op==='repeat'){for(let k=0;k<x.arg;k++)f(x.body);}else flat.push(x);}})(root);
- if(!flat.length)return{err:'Er staan nog geen commando\'s in de missie.'};
- if(flat.length>400)return{err:'De missie is te lang (meer dan 400 stappen).'};
- return{tree:root,cmds:flat};}
-
-/* ---------- blokken ---------- */
-let ws=null,blockLines={},mode='python';
-if(window.Blockly){
- const C={start:25,fly:210,turn:170,flip:290,wait:55,loop:120};
- Blockly.defineBlocksWithJsonArray([
-  {type:'tello_start',message0:'▶ bij start',nextStatement:null,colour:C.start,hat:'cap'},
-  {type:'tello_takeoff',message0:'opstijgen',previousStatement:null,nextStatement:null,colour:C.fly},
-  {type:'tello_land',message0:'landen',previousStatement:null,nextStatement:null,colour:C.fly},
-  {type:'tello_move',message0:'vlieg %1 %2 cm',args0:[{type:'field_dropdown',name:'DIR',options:[['vooruit','forward'],['achteruit','back'],['naar links','left'],['naar rechts','right'],['omhoog','up'],['omlaag','down']]},{type:'field_number',name:'CM',value:100,min:20,max:500,precision:1}],previousStatement:null,nextStatement:null,colour:C.fly},
-  {type:'tello_turn',message0:'draai %1 %2 graden',args0:[{type:'field_dropdown',name:'DIR',options:[['rechtsom ↻','cw'],['linksom ↺','ccw']]},{type:'field_number',name:'DEG',value:90,min:1,max:360,precision:1}],previousStatement:null,nextStatement:null,colour:C.turn},
-  {type:'tello_flip',message0:'flip %1',args0:[{type:'field_dropdown',name:'DIR',options:[['vooruit','f'],['achteruit','b'],['naar links','l'],['naar rechts','r']]}],previousStatement:null,nextStatement:null,colour:C.flip},
-  {type:'tello_wait',message0:'wacht %1 seconden',args0:[{type:'field_number',name:'S',value:1,min:0.1,max:30,precision:0.1}],previousStatement:null,nextStatement:null,colour:C.wait},
-  {type:'tello_repeat',message0:'herhaal %1 keer',args0:[{type:'field_number',name:'N',value:4,min:1,max:20,precision:1}],message1:'%1',args1:[{type:'input_statement',name:'DO'}],previousStatement:null,nextStatement:null,colour:C.loop}]);
- const theme=Blockly.Theme.defineTheme('tello',{base:Blockly.Themes.Classic,componentStyles:{workspaceBackgroundColour:'#f3f6fb',flyoutBackgroundColour:'#e3e9f4',flyoutOpacity:1,scrollbarColour:'#b8c3d8'}});
- ws=Blockly.inject('blk',{renderer:'zelos',theme,trashcan:false,sounds:false,zoom:{controls:false,wheel:false,startScale:0.72},move:{scrollbars:true,drag:true,wheel:true},
-  toolbox:{kind:'flyoutToolbox',contents:['tello_start','tello_takeoff','tello_move','tello_turn','tello_flip','tello_wait','tello_repeat','tello_land'].map(t=>({kind:'block',type:t}))}});
- new ResizeObserver(()=>{if(!$('#edB').hidden)Blockly.svgResize(ws);}).observe($('#edB'));
-}else{$('#tabB').disabled=true;}
-function nb(t){const b=ws.newBlock(t);b.initSvg();b.render();return b;}
-function chain(conn,nodes){
- for(const n of nodes){let b;
-  if(n.op==='takeoff'||n.op==='land')b=nb('tello_'+n.op);
-  else if(['forward','back','left','right','up','down'].includes(n.op)){b=nb('tello_move');b.setFieldValue(n.op,'DIR');b.setFieldValue(n.arg,'CM');}
-  else if(n.op==='cw'||n.op==='ccw'){b=nb('tello_turn');b.setFieldValue(n.op,'DIR');b.setFieldValue(n.arg,'DEG');}
-  else if(n.op==='flip'){b=nb('tello_flip');b.setFieldValue(n.arg,'DIR');}
-  else if(n.op==='wait'){b=nb('tello_wait');b.setFieldValue(n.arg,'S');}
-  else if(n.op==='repeat'){b=nb('tello_repeat');b.setFieldValue(n.arg,'N');}
-  conn.connect(b.previousConnection);
-  if(n.op==='repeat')chain(b.getInput('DO').connection,n.body);
-  conn=b.nextConnection;}}
-function buildBlocks(tree){if(!ws)return;ws.clear();const st=nb('tello_start');st.moveBy(30,30);chain(st.nextConnection,tree);}
-function blocksToText(){
- blockLines={};if(!ws)return'';
- const st=ws.getTopBlocks(false).find(b=>b.type==='tello_start');if(!st)return'';
- const L=[];
- (function walk(b,ind){for(;b;b=b.getNextBlock()){
-  const f=k=>b.getFieldValue(k);let s=null;
-  switch(b.type){
-   case'tello_takeoff':s='takeoff';break;case'tello_land':s='land';break;
-   case'tello_move':s=`${f('DIR')} ${f('CM')}`;break;case'tello_turn':s=`${f('DIR')} ${f('DEG')}`;break;
-   case'tello_flip':s=`flip ${f('DIR')}`;break;case'tello_wait':s=`wait ${f('S')}`;break;
-   case'tello_repeat':L.push(`${ind}repeat ${f('N')}`);blockLines[L.length]=b.id;walk(b.getInputTargetBlock('DO'),ind+'  ');L.push(ind+'end');continue;}
-  if(s){L.push(ind+s);blockLines[L.length]=b.id;}}})(st.getNextBlock(),'');
- return L.join('\n');}
-if(ws)buildBlocks(parse(code.value).tree);
-
-/* ---------- Python (Pyodide) ---------- */
-const PYSETUP=String.raw`
-import sys, types, math, json, time, traceback
-_L = {'tables': []}
-_rec = []
-_st = {}
-class TelloException(Exception):
-    pass
-def _line():
-    f = sys._getframe(1)
-    while f is not None and f.f_code.co_filename != '<missie>':
-        f = f.f_back
-    return f.f_lineno if f is not None else 0
-def _surface(x, y):
-    h = 0
-    for t in _L['tables']:
-        if abs(x - t['x']) <= t['w'] / 2 and abs(y - t['y']) <= t['d'] / 2:
-            h = max(h, t['h'])
-    return h
-def _add(op, arg=None, dur=1.0):
-    if sum(1 for r in _rec if r['op'] != 'print') >= 400:
-        raise TelloException("Meer dan 400 commando's. Zit er een oneindige lus in je code?")
-    _rec.append({'op': op, 'arg': arg, 'line': _line()})
-    _st['bat'] = max(0.0, _st['bat'] - dur * 0.13)
-def _int(v, lo, hi, name):
-    if isinstance(v, bool) or not isinstance(v, int):
-        raise TelloException(f"{name}: gebruik een geheel getal (int), geen {type(v).__name__} ({v!r}). Tip: int(round(...))")
-    if v < lo or v > hi:
-        raise TelloException(f"{name}({v}): de waarde moet tussen {lo} en {hi} liggen.")
-class Tello:
-    def __init__(self, host='192.168.10.1', *a, **k):
-        self._conn = False
-    def connect(self, *a, **k):
-        self._conn = True
-    def _c(self, name):
-        if not self._conn:
-            raise TelloException(f"{name}: roep eerst tello.connect() aan.")
-    def _f(self, name):
-        self._c(name)
-        if not _st['fly']:
-            raise TelloException(f"{name}: de drone vliegt niet. Roep eerst tello.takeoff() aan.")
-    def takeoff(self):
-        self._c('takeoff')
-        if _st['fly']:
-            return
-        if _st['bat'] < 10:
-            raise TelloException('takeoff: de batterij is te leeg.')
-        _st['fly'] = True
-        _st['z'] = _surface(_st['x'], _st['y']) + 80
-        _add('takeoff', None, 2)
-    def land(self):
-        self._f('land')
-        _st['fly'] = False
-        _st['z'] = _surface(_st['x'], _st['y'])
-        _add('land', None, 2)
-    def _mv(self, op, cm, fx, fr):
-        name = 'move_' + op
-        self._f(name)
-        _int(cm, 20, 500, name)
-        a = math.radians(_st['yaw'])
-        _st['x'] += (math.sin(a) * fx + math.cos(a) * fr) * cm
-        _st['y'] += (math.cos(a) * fx - math.sin(a) * fr) * cm
-        _add(op, cm, cm / 50)
-    def move_forward(self, x): self._mv('forward', x, 1, 0)
-    def move_back(self, x): self._mv('back', x, -1, 0)
-    def move_right(self, x): self._mv('right', x, 0, 1)
-    def move_left(self, x): self._mv('left', x, 0, -1)
-    def move_up(self, x):
-        self._f('move_up'); _int(x, 20, 500, 'move_up')
-        _st['z'] += x
-        _add('up', x, x / 50)
-    def move_down(self, x):
-        self._f('move_down'); _int(x, 20, 500, 'move_down')
-        _st['z'] = max(_surface(_st['x'], _st['y']) + 20, _st['z'] - x)
-        _add('down', x, x / 50)
-    def move(self, direction, x):
-        m = {'forward': self.move_forward, 'back': self.move_back, 'left': self.move_left,
-             'right': self.move_right, 'up': self.move_up, 'down': self.move_down}
-        if direction not in m:
-            raise TelloException(f"move: onbekende richting {direction!r}.")
-        m[direction](x)
-    def rotate_clockwise(self, x):
-        self._f('rotate_clockwise'); _int(x, 1, 360, 'rotate_clockwise')
-        _st['yaw'] += x
-        _add('cw', x, x / 90)
-    def rotate_counter_clockwise(self, x):
-        self._f('rotate_counter_clockwise'); _int(x, 1, 360, 'rotate_counter_clockwise')
-        _st['yaw'] -= x
-        _add('ccw', x, x / 90)
-    def _flip(self, d):
-        self._f('flip')
-        if _st['bat'] < 50:
-            raise TelloException('flip: kan alleen als de batterij boven 50% is.')
-        _add('flip', d, 1)
-    def flip_forward(self): self._flip('f')
-    def flip_back(self): self._flip('b')
-    def flip_left(self): self._flip('l')
-    def flip_right(self): self._flip('r')
-    def flip(self, d):
-        if d not in ('f', 'b', 'l', 'r'):
-            raise TelloException("flip: gebruik 'f', 'b', 'l' of 'r'.")
-        self._flip(d)
-    def go_xyz_speed(self, x, y, z, speed):
-        self._f('go_xyz_speed')
-        for v, n in ((x, 'x'), (y, 'y'), (z, 'z')):
-            _int(v, -500, 500, 'go_xyz_speed ' + n)
-        _int(speed, 10, 100, 'go_xyz_speed snelheid')
-        if abs(x) <= 20 and abs(y) <= 20 and abs(z) <= 20:
-            raise TelloException('go_xyz_speed: x, y en z mogen niet allemaal tussen -20 en 20 liggen.')
-        a = math.radians(_st['yaw'])
-        fx, fr = x, -y
-        _st['x'] += math.sin(a) * fx + math.cos(a) * fr
-        _st['y'] += math.cos(a) * fx - math.sin(a) * fr
-        _st['z'] = max(_surface(_st['x'], _st['y']) + 20, _st['z'] + z)
-        _add('go', [fx, fr, z, speed], math.sqrt(x * x + y * y + z * z) / speed)
-    def get_height(self):
-        return int(round(_st['z'])) if _st['fly'] else 0
-    def get_distance_tof(self):
-        return int(round(_st['z'] - _surface(_st['x'], _st['y']))) if _st['fly'] else 10
-    def get_battery(self):
-        return int(_st['bat'])
-    def get_yaw(self):
-        return int(round(((_st['yaw'] + 180) % 360) - 180))
-    def get_flight_time(self): return 0
-    def get_temperature(self): return 50
-    def set_speed(self, x): pass
-    def streamon(self): pass
-    def streamoff(self): pass
-    def end(self): pass
-    def send_rc_control(self, *a):
-        raise TelloException('send_rc_control werkt niet in de simulator. Gebruik move_..., rotate_... of go_xyz_speed.')
-    def __getattr__(self, name):
-        raise AttributeError(f"Tello heeft geen functie '{name}' (in de simulator).")
-class TelloSwarm:
-    def __init__(self, *a, **k):
-        raise TelloException('TelloSwarm werkt alleen met echte drones, niet in de simulator.')
-    @classmethod
-    def fromIps(cls, *a, **k):
-        raise TelloException('TelloSwarm werkt alleen met echte drones, niet in de simulator.')
-_m = types.ModuleType('djitellopy')
-_m.Tello = Tello
-_m.TelloException = TelloException
-_m.TelloSwarm = TelloSwarm
-sys.modules['djitellopy'] = _m
-def _sleep(s):
-    try:
-        s = float(s)
-    except Exception:
-        raise TelloException('time.sleep: geef een getal.')
-    if s < 0:
-        raise TelloException('time.sleep: geen negatieve tijd.')
-    _add('wait', min(s, 30.0), s)
-time.sleep = _sleep
-def _print(*a, sep=' ', end='\n', **k):
-    if len(_rec) > 3000:
-        raise TelloException('Te veel print-uitvoer.')
-    _rec.append({'op': 'print', 'arg': sep.join(str(x) for x in a), 'line': _line()})
-def _run(src, level_json):
-    global _L
-    _L = json.loads(level_json)
-    _rec.clear()
-    _st.clear()
-    _st.update({'x': 0.0, 'y': 0.0, 'z': 0.0, 'yaw': 0.0, 'fly': False, 'bat': 100.0})
-    cnt = [0]
-    def tr(frame, event, arg):
-        if frame.f_code.co_filename != '<missie>':
-            return None
-        if event == 'line':
-            cnt[0] += 1
-            if cnt[0] > 200000:
-                raise TelloException('Je code loopt te lang door. Zit er een oneindige lus in?')
-        return tr
-    try:
-        code = compile(src, '<missie>', 'exec')
-    except SyntaxError as e:
-        return json.dumps({'rec': [], 'err': f'Syntaxfout: {e.msg}', 'line': e.lineno or 0})
-    g = {'__name__': '__main__', 'print': _print}
-    err = None
-    sys.settrace(tr)
-    try:
-        exec(code, g)
-    except BaseException as e:
-        ln = 0
-        for fr in traceback.extract_tb(e.__traceback__):
-            if fr.filename == '<missie>':
-                ln = fr.lineno
-        err = (f'{type(e).__name__}: {e}', ln)
-    finally:
-        sys.settrace(None)
-    return json.dumps({'rec': _rec, 'err': err[0] if err else None, 'line': err[1] if err else 0})
-`;
-let pyReady=null;
-function ensurePy(){
- if(pyReady)return pyReady;
- const st=$('#pystat');st.textContent='Python wordt geladen… (eenmalig, ±10 MB)';
- pyReady=new Promise((res)=>{
-  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
-  s.onload=async()=>{try{const py=await loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'});py.runPython(PYSETUP);st.textContent='Python is klaar.';res(py);}catch(e){st.textContent='Python kon niet laden. Gebruik Code of Blokken.';res(null);}};
-  s.onerror=()=>{st.textContent='Python kon niet laden. Controleer je internet, of gebruik Code of Blokken.';res(null);};
-  document.head.appendChild(s);});
- return pyReady;}
-const PYNAME={forward:'move_forward',back:'move_back',left:'move_left',right:'move_right',up:'move_up',down:'move_down',cw:'rotate_clockwise',ccw:'rotate_counter_clockwise'};
-const FLIPN={f:'flip_forward',b:'flip_back',l:'flip_left',r:'flip_right'};
-function fmtPy(r){
- if(r.op==='takeoff'||r.op==='land')return r.op+'()';
- if(r.op==='wait')return `time.sleep(${r.arg})`;
- if(r.op==='flip')return FLIPN[r.arg]+'()';
- if(r.op==='go')return `go_xyz_speed(${r.arg[0]}, ${-r.arg[1]}, ${r.arg[2]}, ${r.arg[3]})`;
- if(r.op==='print')return 'print';
- return `${PYNAME[r.op]}(${r.arg})`;}
-
-/* ---------- Python-code per level ---------- */
-const pyKey=()=>'tello-py-'+LV.id;
-const pyDefault=()=>typeof LV.py==='function'?LV.py():LV.py;
-function loadPy(){pycode.value=store.get(pyKey())??pyDefault();}
-pycode.addEventListener('input',()=>store.set(pyKey(),pycode.value));
-pycode.addEventListener('keydown',e=>{
- if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();const s=pycode.selectionStart,en=pycode.selectionEnd;pycode.setRangeText('    ',s,en,'end');store.set(pyKey(),pycode.value);}
- if(e.key==='Enter'){const s=pycode.selectionStart,line=pycode.value.slice(0,s).split('\n').pop();let ind=line.match(/^\s*/)[0];if(/:\s*$/.test(line))ind+='    ';if(ind){e.preventDefault();pycode.setRangeText('\n'+ind,s,pycode.selectionEnd,'end');store.set(pyKey(),pycode.value);}}});
-$('#starter').addEventListener('click',()=>{pycode.value=pyDefault();store.set(pyKey(),pycode.value);say('Starterscode teruggezet.');});
-loadPy();
-
-
-/* ---------- bibliotheek ---------- */
-const LIB=[
- ['Verbinding',[
-  ['Tello()','tello = Tello()','Maak een drone-object. Eén keer, bovenaan je code.',''],
-  ['connect()','tello.connect()','Maak verbinding met de drone. Altijd als eerste aanroepen.',''],
-  ['end()','tello.end()','Sluit de verbinding netjes af aan het eind van je programma.','']]],
- ['Opstijgen en landen',[
-  ['takeoff()','tello.takeoff()','Stijg op naar ongeveer 80 cm.',''],
-  ['land()','tello.land()','Land recht onder de drone. Eindig je missie hier altijd mee.','']]],
- ['Bewegen',[
-  ['move_forward(x)','tello.move_forward(100)','Vlieg x cm vooruit.','20–500 cm, heel getal'],
-  ['move_back(x)','tello.move_back(100)','Vlieg x cm achteruit.','20–500 cm, heel getal'],
-  ['move_left(x)','tello.move_left(100)','Vlieg x cm naar links (zonder te draaien).','20–500 cm, heel getal'],
-  ['move_right(x)','tello.move_right(100)','Vlieg x cm naar rechts (zonder te draaien).','20–500 cm, heel getal'],
-  ['move_up(x)','tello.move_up(50)','Stijg x cm.','20–500 cm, heel getal'],
-  ['move_down(x)','tello.move_down(50)','Daal x cm.','20–500 cm, heel getal'],
-  ['move(richting, x)','tello.move("forward", 100)','Hetzelfde, met de richting als tekst: "forward", "back", "left", "right", "up" of "down".','20–500 cm, heel getal'],
-  ['go_xyz_speed(x, y, z, snelheid)','tello.go_xyz_speed(100, 0, 0, 50)','Vlieg in één beweging naar een punt ten opzichte van de drone: x vooruit, y links, z omhoog.','-500–500 cm, snelheid 10–100 cm/s']]],
- ['Draaien',[
-  ['rotate_clockwise(graden)','tello.rotate_clockwise(90)','Draai rechtsom.','1–360, heel getal'],
-  ['rotate_counter_clockwise(graden)','tello.rotate_counter_clockwise(90)','Draai linksom.','1–360, heel getal']]],
- ['Flips',[
-  ['flip_forward()','tello.flip_forward()','Maak een salto naar voren.','batterij boven 50%'],
-  ['flip_back()','tello.flip_back()','Maak een salto naar achteren.','batterij boven 50%'],
-  ['flip_left()','tello.flip_left()','Maak een salto naar links.','batterij boven 50%'],
-  ['flip_right()','tello.flip_right()','Maak een salto naar rechts.','batterij boven 50%'],
-  ['flip(richting)','tello.flip("f")','Salto met de richting als letter: "f", "b", "l" of "r".','batterij boven 50%']]],
- ['Sensoren (geven een getal terug)',[
-  ['get_height()','hoogte = tello.get_height()','Hoogte in cm.','geeft een int'],
-  ['get_distance_tof()','afstand = tello.get_distance_tof()','Afstand recht naar beneden in cm, tot de vloer of een tafel.','geeft een int'],
-  ['get_battery()','batterij = tello.get_battery()','Batterij in procent.','geeft een int'],
-  ['get_yaw()','draaiing = tello.get_yaw()','Hoeveel graden de drone gedraaid is sinds de start, van -180 tot 180.','geeft een int']]],
- ['Instellingen en camera',[
-  ['set_speed(x)','tello.set_speed(50)','Stel de vliegsnelheid in. Heeft in de simulator geen effect.','10–100 cm/s'],
-  ['streamon()','tello.streamon()','Zet de videostream aan. Werkt alleen met de echte drone.',''],
-  ['streamoff()','tello.streamoff()','Zet de videostream uit.','']]],
- ['Handig uit Python',[
-  ['time.sleep(seconden)','time.sleep(1)','Wacht een aantal seconden. Zet import time bovenaan je code.',''],
-  ['print(...)','print("Hoogte:", tello.get_height())','Toon tekst of een waarde in de missielog.','']]]];
-const libEl=$('#lib');
-function renderLib(q){
- q=(q||'').trim().toLowerCase();libEl.innerHTML='';let n=0;
- for(const[grp,items]of LIB){
-  const hit=items.filter(([nm,,ds])=>!q||nm.toLowerCase().includes(q)||ds.toLowerCase().includes(q)||grp.toLowerCase().includes(q));
-  if(!hit.length)continue;
-  const h=document.createElement('h3');h.textContent=grp;libEl.appendChild(h);
-  for(const[nm,snip,ds,lim]of hit){n++;
-   const b=document.createElement('button');b.className='m';b.type='button';b.title='Invoegen: '+snip;
-   const t=document.createElement('b');t.textContent=nm;const d=document.createElement('span');d.textContent=ds;b.append(t,d);
-   if(lim){const l=document.createElement('i');l.textContent=lim;b.appendChild(l);}
-   b.addEventListener('click',()=>insertSnip(snip));libEl.appendChild(b);}}
- if(!n){const p=document.createElement('p');p.className='small';p.textContent='Geen methode gevonden.';libEl.appendChild(p);}}
-function insertSnip(snip){
- const v=pycode.value;let pos=pycode.selectionStart;
- const ls=v.lastIndexOf('\n',pos-1)+1,le=(v.indexOf('\n',pos)+1||v.length+1)-1,line=v.slice(ls,le),ind=line.match(/^\s*/)[0];
- let text,at;
- if(!line.trim()){text=ind+snip;pycode.setRangeText(text,ls,le,'end');at=ls;}
- else{const ni=/:\s*$/.test(line)?ind+'    ':ind;text='\n'+ni+snip;pycode.setRangeText(text,le,le,'end');at=le;}
- const num=/-?\d+/.exec(text);
- pycode.focus();
- if(num){pycode.setSelectionRange(at+num.index,at+num.index+num[0].length);}
- store.set(pyKey(),pycode.value);}
-$('#libq').addEventListener('input',e=>renderLib(e.target.value));
-renderLib('');
-
-/* ---------- tabs ---------- */
-function setMode(m){
- if(m==='blocks'&&!ws)return;mode=m;
- $('#tabP').setAttribute('aria-selected',m==='python');$('#tabC').setAttribute('aria-selected',m==='code');$('#tabB').setAttribute('aria-selected',m==='blocks');
- $('#edP').hidden=m!=='python';$('#edC').hidden=m!=='code';$('#edB').hidden=m!=='blocks';
- $('#preset').hidden=m==='python';$('#libCard').hidden=m!=='python';$('#starter').hidden=m!=='python';$('#convRow').hidden=m==='python';
- $('#conv').textContent=m==='blocks'?'Toon als code':'Maak blokken van deze code';
- if(m==='blocks')Blockly.svgResize(ws);
- if(m==='python')ensurePy();}
-$('#tabP').addEventListener('click',()=>setMode('python'));
-$('#tabC').addEventListener('click',()=>setMode('code'));
-$('#tabB').addEventListener('click',()=>setMode('blocks'));
-$('#conv').addEventListener('click',()=>{
- if(mode==='blocks'){code.value=blocksToText()||'# Zet blokken onder "bij start"';setMode('code');}
- else{const p=parse(code.value);if(p.err){say(p.err,'bad');return;}buildBlocks(p.tree);setMode('blocks');}});
-$('#preset').addEventListener('change',e=>{const v=e.target.value;if(!v)return;code.value=PRESETS[v];buildBlocks(parse(PRESETS[v]).tree);e.target.value='';say('Voorbeeld geladen.');});
-setMode('python');
-
-function say(t,k){const m=$('#msg');m.textContent=t;m.className='hud'+(k?' '+k:'');}
-const logEl=$('#log');
-function log(t,k){const e=logEl.querySelector('.empty');if(e)e.remove();const li=document.createElement('li');li.textContent=t;if(k)li.className=k;logEl.appendChild(li);while(logEl.children.length>120)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight;}
-const checksEl=$('#checks');
-function showChecks(res){
- checksEl.innerHTML='';
- if(!LV.checks.length){const li=document.createElement('li');li.textContent='Geen checklist in dit level.';checksEl.appendChild(li);return;}
- for(const[t,f]of LV.checks){const li=document.createElement('li');li.textContent=t;if(res)li.className=f(res)?'ok':'bad';checksEl.appendChild(li);}}
-
-if(!window.THREE){say('De 3D-weergave kon niet laden. Controleer je internetverbinding en herlaad de pagina.','bad');}
-else{
-const fig=$('#scene');
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-fig.appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc3e8);
-const cam=new THREE.PerspectiveCamera(50,1,0.05,100);
-scene.add(new THREE.HemisphereLight(0xffffff,0x8a6a40,0.95));
-const sun=new THREE.DirectionalLight(0xffffff,0.6);sun.position.set(3,8,5);scene.add(sun);
-const L=c=>new THREE.MeshLambertMaterial({color:c});
-const W=(x,y,h)=>new THREE.Vector3(x/100,h/100,2-y/100);
-/* vloer */
-const fc=document.createElement('canvas');fc.width=fc.height=1024;const g=fc.getContext('2d');
-for(let i=0;i<32;i++){g.fillStyle=i%2?'#e5bd86':'#ecc893';g.fillRect(0,i*32,1024,32);}
-g.strokeStyle='rgba(110,70,20,.2)';g.lineWidth=2;
-for(let i=0;i<=10;i++){const p=i*102.4;g.beginPath();g.moveTo(p,0);g.lineTo(p,1024);g.moveTo(0,p);g.lineTo(1024,p);g.stroke();}
-g.strokeStyle='#1747a6';g.lineWidth=7;g.strokeRect(40,40,944,944);
-g.beginPath();g.moveTo(40,512);g.lineTo(984,512);g.stroke();g.beginPath();g.arc(512,512,110,0,Math.PI*2);g.stroke();
-g.strokeStyle='#d93636';g.lineWidth=6;g.beginPath();g.arc(512,40,190,0,Math.PI);g.stroke();g.beginPath();g.arc(512,984,190,Math.PI,Math.PI*2);g.stroke();
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(fc)}));
-floor.rotation.x=-Math.PI/2;scene.add(floor);
-/* muren */
-const wc=document.createElement('canvas');wc.width=16;wc.height=256;const wg=wc.getContext('2d');
-wg.fillStyle='#e8eef7';wg.fillRect(0,0,16,256);wg.fillStyle='#1747a6';wg.fillRect(0,180,16,76);wg.fillStyle='#ff6b1a';wg.fillRect(0,172,16,8);
-const wm=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(wc)});
-[[0,-5,0],[-5,0,Math.PI/2],[5,0,-Math.PI/2],[0,5,Math.PI]].forEach(([x,z,r])=>{const w=new THREE.Mesh(new THREE.PlaneGeometry(10,4),wm);w.position.set(x,2,z);w.rotation.y=r;scene.add(w);});
-/* platforms */
-function padMesh(letter,color){
- const c=document.createElement('canvas');c.width=c.height=128;const p=c.getContext('2d');
- p.fillStyle=color;p.fillRect(0,0,128,128);p.fillStyle='#fff';p.font='bold 84px sans-serif';p.textAlign='center';p.textBaseline='middle';p.fillText(letter,64,68);
- const m=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.5),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)}));m.rotation.x=-Math.PI/2;return m;}
-const home=padMesh('H','#ff6b1a');home.position.copy(W(0,0,0.4));scene.add(home);
-/* level-objecten */
-const lvl=new THREE.Group();scene.add(lvl);let rings=[],pads=[{id:'H',x:0,y:0}];
-function buildLevel(){
- while(lvl.children.length)lvl.remove(lvl.children[0]);
- tables=LV.random?[{x:0,y:200+10*Math.floor(Math.random()*23),w:70,d:70,h:50+10*Math.floor(Math.random()*5)}]:[];
- rings=LV.rings.map(r=>{
-  const m=new THREE.Mesh(new THREE.TorusGeometry(0.4,0.035,12,48),L(0xff6b1a));m.position.copy(W(r.x,r.y,r.h));m.rotation.y=-r.d*Math.PI/180;lvl.add(m);
-  const ph=r.h/100-0.43,pole=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,ph,8),L(0x5a606c));pole.position.copy(W(r.x,r.y,ph*50));lvl.add(pole);
-  return{m,passed:false};});
- pads=[{id:'H',x:0,y:0},...LV.pads];
- for(const p of LV.pads){const m=padMesh(p.id,'#1747a6');m.position.copy(W(p.x,p.y,0.4));lvl.add(m);}
- for(const t of tables){
-  const top=new THREE.Mesh(new THREE.BoxGeometry(t.w/100,0.04,t.d/100),L(0xc98a4b));top.position.copy(W(t.x,t.y,t.h-2));lvl.add(top);
-  for(const[sx,sz]of[[1,1],[1,-1],[-1,1],[-1,-1]]){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.04,(t.h-4)/100,0.04),L(0x6b4a2b));leg.position.copy(W(t.x+sx*(t.w/2-4),t.y+sz*(t.d/2-4),(t.h-4)/2));lvl.add(leg);}}
- $('#goal').textContent=LV.goal;showChecks(null);}
-function surf(){const sx=S.x*100,sy=(2-S.z)*100;let h=0;for(const t of tables)if(Math.abs(sx-t.x)<=t.w/2&&Math.abs(sy-t.y)<=t.d/2)h=Math.max(h,t.h);return h/100;}
-/* drone */
-const drone=new THREE.Group(),body=new THREE.Group();drone.add(body);scene.add(drone);drone.scale.setScalar(1.7);
-const white=L(0xf4f4f4),dark=L(0x23272f);
-body.add(new THREE.Mesh(new THREE.BoxGeometry(0.11,0.05,0.15),white));
-const lens=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.03,0.02),dark);lens.position.set(0,0,-0.08);body.add(lens);
-const nose=new THREE.Mesh(new THREE.BoxGeometry(0.112,0.012,0.03),L(0xff6b1a));nose.position.set(0,0.027,-0.055);body.add(nose);
-for(const r of [Math.PI/4,-Math.PI/4]){const a=new THREE.Mesh(new THREE.BoxGeometry(0.018,0.014,0.21),white);a.rotation.y=r;body.add(a);}
-const rotors=[];
-[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sz])=>{
- const gd=new THREE.Mesh(new THREE.TorusGeometry(0.052,0.006,6,24),white);gd.rotation.x=Math.PI/2;gd.position.set(sx*0.075,0.004,sz*0.075);body.add(gd);
- const rt=new THREE.Mesh(new THREE.BoxGeometry(0.095,0.003,0.012),dark);rt.position.set(sx*0.075,0.016,sz*0.075);body.add(rt);rotors.push(rt);});
-const shadow=new THREE.Mesh(new THREE.CircleGeometry(0.2,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25}));
-shadow.rotation.x=-Math.PI/2;scene.add(shadow);
-/* vliegspoor */
-const MAXP=8000,tp=new Float32Array(MAXP*3),tg=new THREE.BufferGeometry();
-tg.setAttribute('position',new THREE.BufferAttribute(tp,3));tg.setDrawRange(0,0);
-const trail=new THREE.Line(tg,new THREE.LineBasicMaterial({color:0xd94a00}));trail.frustumCulled=false;scene.add(trail);let tn=0;
-
-/* toestand */
-const START={x:0,y:0,z:2,yaw:0,bat:100,flying:false,crashed:false,vy:0,tookoff:false};
-let S={...START},tw=null,running=false,stopReq=false,lowBat=false;
-const fwd=()=>({x:-Math.sin(S.yaw),z:-Math.cos(S.yaw)}),rgt=()=>({x:Math.cos(S.yaw),z:-Math.sin(S.yaw)});
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function tween(to,ms,flip){return new Promise(res=>{tw={from:{...S},to:{...S,...to},t0:performance.now(),ms,res,flip};});}
-function endTween(){if(tw){const r=tw.res;tw=null;body.rotation.set(0,0,0);r();}}
-async function takeoff(){
- if(S.flying){log('De drone vliegt al.');return;}
- if(S.bat<10)throw new Error('De batterij is te leeg om op te stijgen.');
- S.flying=true;S.tookoff=true;await tween({y:surf()+0.8},2000);}
-async function land(){if(!S.flying)return;await tween({y:surf()},Math.max(600,(S.y-surf())/0.4*1000));if(!S.crashed)S.flying=false;}
-async function exec(c){
- const{op,arg}=c;
- if(op==='print'){log(arg,'pr');return;}
- if(op==='takeoff')return takeoff();
- if(op==='land')return land();
- if(op==='wait')return sleep(arg*1000);
- if(!S.flying)throw new Error('De drone moet eerst opstijgen (takeoff).');
- if(['forward','back','left','right'].includes(op)){
-  const d=arg/100,f=fwd(),r=rgt(),v={forward:[f.x,f.z],back:[-f.x,-f.z],right:[r.x,r.z],left:[-r.x,-r.z]}[op];
-  return tween({x:S.x+v[0]*d,z:S.z+v[1]*d},Math.max(400,d/0.5*1000));}
- if(op==='up'||op==='down'){const ny=Math.max(surf()+0.2,S.y+(op==='up'?1:-1)*arg/100);return tween({y:ny},Math.max(400,Math.abs(ny-S.y)/0.5*1000));}
- if(op==='go'){const[fx,fr,dz,sp]=arg,f=fwd(),r=rgt(),dist=Math.hypot(fx,fr,dz);
-  const nx=S.x+(f.x*fx+r.x*fr)/100,nz=S.z+(f.z*fx+r.z*fr)/100;
-  return tween({x:nx,z:nz,y:Math.max(0.2,S.y+dz/100)},Math.max(400,dist/sp*1000));}
- if(op==='cw'||op==='ccw')return tween({yaw:S.yaw+arg*Math.PI/180*(op==='cw'?-1:1)},Math.max(300,arg/90*1000));
- if(op==='flip'){if(S.bat<50)throw new Error('Flippen kan alleen als de batterij boven 50% is.');return tween({},900,arg);}
-}
-function crash(t){if(S.crashed)return;S.crashed=true;S.flying=false;S.vy=0;stopReq=true;endTween();say(t+' Klik op Opnieuw beginnen.','bad');log(t,'bad');}
-
-function setUI(){$('#run').disabled=running;$('#stop').disabled=!running;levelSel.disabled=running;}
-async function getMission(){
- if(mode==='python'){
-  const py=await ensurePy();if(!py)return{err:'Python kon niet laden. Gebruik het tabblad Code of Blokken.'};
-  const out=JSON.parse(py.globals.get('_run')(pycode.value,JSON.stringify({tables})));
-  const cmds=out.rec.map(r=>({op:r.op,arg:r.arg,line:r.line,raw:fmtPy(r)}));
-  const pyErr=out.err?`${out.line?`Regel ${out.line}: `:''}${out.err}`:null;
-  if(!cmds.length)return{err:pyErr||'Je code geeft de drone geen enkel commando.'};
-  return{cmds,pyErr,text:pycode.value};}
- const txt=mode==='blocks'?blocksToText():code.value;
- if(mode==='blocks'&&!txt.trim())return{err:'Zet je blokken onder "bij start".'};
- const p=parse(txt);if(p.err)return{err:p.err};
- return{cmds:p.cmds,text:txt};}
-async function run(){
- if(running||tw)return;
- if(S.crashed||S.tookoff||tn)reset(true);
- running=true;stopReq=false;setUI();logEl.innerHTML='';showChecks(null);
- const m=await getMission();
- if(m.err){say(m.err,'bad');log(m.err,'bad');running=false;setUI();return;}
- say('Missie loopt…');let step=0;
- try{
-  for(const c of m.cmds){if(stopReq)break;
-   if(c.op==='print'){await exec(c);continue;}
-   step++;log(`${mode==='python'?`Regel ${c.line}`:`Stap ${step}`}: ${c.raw}`);$('#now').textContent=c.raw;
-   if(mode==='blocks'&&ws)ws.highlightBlock(blockLines[c.line]||null);
-   await exec(c);if(S.crashed)break;await sleep(200);}
-  if(m.pyErr&&!S.crashed&&!stopReq){say(m.pyErr,'bad');log(m.pyErr,'bad');if(S.flying){log('Je programma stopte door een fout. De drone landt zelf.');await land();}}
-  else if(stopReq&&!S.crashed&&S.flying){say('Missie gestopt. De drone landt.');await land();}
- }catch(e){say(e.message,'bad');log(e.message,'bad');if(S.flying&&!S.crashed)await land();}
- if(ws)ws.highlightBlock(null);
- running=false;$('#now').textContent='–';setUI();
- if(!stopReq||S.crashed||lowBat)finish(m);else if(!S.crashed)say('Missie gestopt.');}
-function finish(m){
- let landedOn=null;
- if(!S.flying&&!S.crashed&&S.tookoff){
-  const sx=S.x*100,sy=(2-S.z)*100,hy=S.y*100;
-  for(const t of tables)if(Math.abs(sx-t.x)<=t.w/2&&Math.abs(sy-t.y)<=t.d/2&&Math.abs(hy-t.h)<3)landedOn='tafel';
-  if(!landedOn)for(const p of pads)if(Math.hypot(sx-p.x,sy-p.y)<25&&hy<3)landedOn=p.id;}
- const res={tookoff:S.tookoff,crashed:S.crashed,landedOn,rings:rings.filter(r=>r.passed).length,code:m.text||''};
- showChecks(res);
- if(S.crashed||m.pyErr)return;
- if(S.flying){say('Missie klaar, maar de drone zweeft nog. Eindig met land().','bad');return;}
- if(LV.checks.length&&LV.checks.every(([,f])=>f(res))){
-  say(`${LV.name} gehaald!`,'ok');log('Level gehaald!','ok');
-  if(!done.has(LV.id)){done.add(LV.id);store.set('tello-done',[...done].join(','));fillLevels();}}
- else if(LV.checks.length)say('Missie klaar, maar nog niet alles in de checklist is groen.','bad');
- else say('Missie voltooid!','ok');}
-function reset(quiet){
- stopReq=true;endTween();S={...START};lowBat=false;tn=0;tg.setDrawRange(0,0);body.rotation.set(0,0,0);
- buildLevel();
- if(!quiet)say(LV.random?'Nieuwe vlucht: de tafel staat nu ergens anders.':'Klaar voor een nieuwe vlucht.');}
-$('#run').addEventListener('click',run);
-$('#stop').addEventListener('click',()=>{stopReq=true;});
-$('#reset').addEventListener('click',()=>{if(running)stopReq=true;else reset();});
-levelSel.addEventListener('change',()=>{LV=LEVELS.find(l=>l.id===levelSel.value)||LEVELS[0];store.set('tello-level',LV.id);loadPy();reset(true);logEl.innerHTML='<li class="empty">Nog niets gevlogen.</li>';say('Lees de opdracht en klik op Missie starten.');});
-{const saved=LEVELS.find(l=>l.id===store.get('tello-level'));if(saved){LV=saved;levelSel.value=LV.id;loadPy();}}
-buildLevel();
-
-/* camera */
-let th=0.6,ph=1.08,rad=9,drag=null;const tgt=new THREE.Vector3(0,1,0),want=new THREE.Vector3();
-fig.addEventListener('pointerdown',e=>{if(e.target.closest('label'))return;drag={x:e.clientX,y:e.clientY};fig.setPointerCapture(e.pointerId);fig.style.cursor='grabbing';});
-fig.addEventListener('pointermove',e=>{if(!drag)return;th-=(e.clientX-drag.x)*0.008;ph=Math.min(1.45,Math.max(0.25,ph-(e.clientY-drag.y)*0.006));drag={x:e.clientX,y:e.clientY};});
-const endDrag=()=>{drag=null;fig.style.cursor='';};fig.addEventListener('pointerup',endDrag);fig.addEventListener('pointercancel',endDrag);
-fig.addEventListener('wheel',e=>{e.preventDefault();rad=Math.min(15,Math.max(2.5,rad*(1+Math.sign(e.deltaY)*0.08)));},{passive:false});
-const ro=new ResizeObserver(()=>{const w=fig.clientWidth,h=fig.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();});ro.observe(fig);
-
-/* lus */
-let last=performance.now(),tick=0;
-function frame(now){
- const dt=Math.min(0.05,(now-last)/1000);last=now;
- if(tw){
-  const k=Math.min(1,(now-tw.t0)/tw.ms),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;
-  for(const p of ['x','y','z','yaw'])S[p]=tw.from[p]+(tw.to[p]-tw.from[p])*e;
-  if(tw.flip){const a=e*Math.PI*2;body.rotation.set(0,0,0);if(tw.flip==='f')body.rotation.x=-a;else if(tw.flip==='b')body.rotation.x=a;else if(tw.flip==='l')body.rotation.z=a;else body.rotation.z=-a;S.y+=Math.sin(k*Math.PI)*0.25;}
-  if(k>=1)endTween();}
- if(S.crashed&&S.y>0){S.vy-=9.8*dt;S.y=Math.max(0,S.y+S.vy*dt);body.rotation.z+=dt*4;}
- if(S.flying){
-  if(Math.abs(S.x)>4.85||Math.abs(S.z)>4.85){S.x=Math.max(-4.85,Math.min(4.85,S.x));S.z=Math.max(-4.85,Math.min(4.85,S.z));crash('Botsing! De drone vloog tegen de muur.');}
-  else if(S.y>3.85)crash('Botsing! De drone raakte het plafond.');
-  else if(tables.length&&S.y<surf()-0.01)crash('Botsing! De drone vloog tegen de tafel.');
-  S.bat=Math.max(0,S.bat-dt*0.13);
-  if(S.bat<8&&!lowBat){lowBat=true;stopReq=true;say('Batterij bijna leeg: de drone landt automatisch.','bad');}
-  if(lowBat&&!tw&&!running&&S.flying)land();
-  if(S.y>0.01&&tn<MAXP){const i=tn*3,dx=tp[i-3]-S.x,dy=tp[i-2]-S.y,dz=tp[i-1]-S.z;
-   if(!tn||dx*dx+dy*dy+dz*dz>0.0004){tp[i]=S.x;tp[i+1]=S.y;tp[i+2]=S.z;tn++;tg.setDrawRange(0,tn);tg.attributes.position.needsUpdate=true;}}
-  rings.forEach((r,i)=>{if(!r.passed&&r.m.position.distanceTo(drone.position)<0.3){r.passed=true;r.m.material.color.setHex(0x1f9d55);log(`Ring ${i+1} gehaald!`,'ok');}});}
- drone.position.set(S.x,S.y+0.045,S.z);drone.rotation.y=S.yaw;
- if(S.flying)rotors.forEach((r,i)=>r.rotation.y+=(i%2?-1:1)*45*dt);
- shadow.position.set(S.x,surf()+0.006,S.z);shadow.material.opacity=Math.max(0.06,0.3-(S.y-surf())*0.06);
- want.set(...($('#follow').checked?[S.x,S.y,S.z]:[0,1,0]));tgt.lerp(want,0.08);
- cam.position.set(tgt.x+rad*Math.sin(ph)*Math.sin(th),tgt.y+rad*Math.cos(ph),tgt.z+rad*Math.sin(ph)*Math.cos(th));cam.lookAt(tgt);
- renderer.render(scene,cam);
- if(++tick%6===0){
-  $('#tH').textContent=Math.round(S.y*100)+' cm';
-  const b=Math.round(S.bat);$('#tB').textContent=b+'%';const bb=$('#tBb');bb.style.width=b+'%';bb.style.background=b<20?'var(--bad)':b<50?'var(--acc)':'var(--ok)';
-  $('#tY').textContent=Math.round((((-S.yaw*180/Math.PI)%360)+360)%360)+'°';
-  $('#tP').textContent=Math.round(S.x*100)+', '+Math.round((2-S.z)*100);
-  $('#tR').textContent=rings.length?rings.filter(r=>r.passed).length+' / '+rings.length:'–';
-  $('#tS').textContent=S.crashed?'Crash':!S.flying?'Grond':'Vliegt';}
- requestAnimationFrame(frame);}
-requestAnimationFrame(frame);
-}
-
-/* ---------- export naar Python ---------- */
-function toPy(tree){
- const out=['from djitellopy import Tello','import time','','tello = Tello()','tello.connect()','print("Batterij:", tello.get_battery(), "%")',''];
- (function w(ns,ind){for(const c of ns){
-  if(c.op==='repeat'){out.push(`${ind}for i in range(${c.arg}):`);w(c.body,ind+'    ');}
-  else if(c.op==='takeoff'||c.op==='land')out.push(`${ind}tello.${c.op}()`);
-  else if(c.op==='wait')out.push(`${ind}time.sleep(${c.arg})`);
-  else if(c.op==='flip')out.push(`${ind}tello.${FLIPN[c.arg]}()`);
-  else out.push(`${ind}tello.${PYNAME[c.op]}(${c.arg})`);}})(tree,'');
- return out.join('\n');}
-$('#py').addEventListener('click',async()=>{
- const pre=$('#pyout'),btn=$('#py');let txt;
- if(mode==='python')txt=pycode.value;
- else{const p=parse(mode==='blocks'?blocksToText():code.value);if(p.err){say(p.err,'bad');return;}txt=toPy(p.tree);}
- pre.textContent=txt;pre.hidden=false;
- try{await navigator.clipboard.writeText(txt);btn.textContent='Gekopieerd!';}
- catch(_){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Geselecteerd: kopieer met Cmd+C';}
- setTimeout(()=>{btn.textContent='Kopieer als Python';},2500);});
-}
-</script>
-</body></html>
+</html>
