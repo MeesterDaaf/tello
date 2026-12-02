@@ -49,7 +49,7 @@ levelSel.addEventListener('change',()=>{
 
 /* ---------- editors en tabs ---------- */
 const codeLines=lineNumbers(code);
-const setCode=v=>{code.value=v;codeLines();};
+const setCode=v=>{code.value=v;codeLines.clear();codeLines.refresh();};
 setCode(Commands.PRESETS.rings);
 if(Blocks){Blocks.build(Commands.parse(code.value).tree);new ResizeObserver(()=>{if(!$('#edB').hidden)Blocks.resize();}).observe($('#edB'));}
 $('#starter').addEventListener('click',()=>{PyEditor.set(pyDefault());say('Starterscode teruggezet.');});
@@ -87,19 +87,23 @@ async function run(){
  if(ctl.running||Flight.busy)return;
  if(S.crashed||S.tookoff)reset(true);
  ctl.running=true;ctl.stopReq=false;setUI();logEl.innerHTML='';showChecks(null);
- const runMode=mode;let m=null,step=0; /* tabwissel tijdens de vlucht verandert niets aan deze missie */
+ const runMode=mode;let m=null,step=0,cur=null; /* tabwissel tijdens de vlucht verandert niets aan deze missie */
+ /* Fout of crash op een regel: markeer die in de regelnummers van de editor waar de missie vandaan kwam. */
+ PyEditor.clearMark();codeLines.clear();const ed=runMode==='python'?PyEditor:runMode==='code'?codeLines:null;
+ const markLine=(msg,line)=>{const n=line||+(/^Regel (\d+):/.exec(msg)||[])[1];if(n)ed?.mark(n,msg);};
  try{
   m=await getMission();
-  if(m.err){say(m.err,'bad');log(m.err,'bad');return;}
+  if(m.err){say(m.err,'bad');log(m.err,'bad');markLine(m.err);return;}
   say('Missie loopt…');
   for(const c of m.cmds){if(ctl.stopReq)break;
    if(c.op==='print'){await Flight.exec(c);continue;}
-   step++;log(`${runMode==='python'?`Regel ${c.line}`:`Stap ${step}`}: ${c.raw}`);$('#now').textContent=c.raw;
+   step++;cur=c;log(`${runMode==='python'?`Regel ${c.line}`:`Stap ${step}`}: ${c.raw}`);$('#now').textContent=c.raw;
    if(runMode==='blocks')Blocks.highlight(c.line);
    await Flight.exec(c);if(S.crashed)break;await sleep(200);}
-  if(m.pyErr&&!S.crashed&&!ctl.stopReq){say(m.pyErr,'bad');log(m.pyErr,'bad');if(S.flying){log('Je programma stopte door een fout. De drone landt zelf.');await Flight.land();}}
+  if(S.crashed&&cur)markLine('Botsing',cur.line);
+  if(m.pyErr&&!S.crashed&&!ctl.stopReq){say(m.pyErr,'bad');log(m.pyErr,'bad');markLine(m.pyErr);if(S.flying){log('Je programma stopte door een fout. De drone landt zelf.');await Flight.land();}}
   else if(ctl.stopReq&&!S.crashed&&S.flying){say('Missie gestopt. De drone landt.');await Flight.land();}
- }catch(e){console.error(e);say(e.message,'bad');log(e.message,'bad');if(S.flying&&!S.crashed)await Flight.land().catch(()=>{});}
+ }catch(e){console.error(e);say(e.message,'bad');log(e.message,'bad');markLine(e.message,cur?.line);if(S.flying&&!S.crashed)await Flight.land().catch(()=>{});}
  finally{Blocks?.highlight(null);ctl.running=false;$('#now').textContent='–';setUI();} /* knoppen nooit vast */
  if(!m||m.err)return;
  if(!ctl.stopReq||S.crashed||ctl.lowBat)finish(m);else if(!S.crashed)say('Missie gestopt.');}

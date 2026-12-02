@@ -623,3 +623,35 @@ details summary {
 .ed.lines textarea:focus-visible {
     outline: none
 }
+
+/* foutmarkering: rood regelnummer + lichtrode band over de regel */
+.gutter {
+    position: relative
+}
+
+.errnum {
+    position: absolute;
+    left: 0;
+    right: 0;
+    padding-right: 8px;
+    background: var(--bad);
+    color: light-dark(#fff, #101a2e);
+    font-weight: 700
+}
+
+.errband {
+    position: absolute;
+    right: 0;
+    background: color-mix(in srgb, var(--bad) 18%, transparent);
+    border-left: 3px solid var(--bad);
+    pointer-events: none
+}
+
+.ed.lines {
+    background: var(--soft)
+}
+
+.ed.lines textarea {
+    background: transparent;
+    position: relative
+}

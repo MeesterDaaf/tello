@@ -1,20 +1,34 @@
-/* Regelnummers links naast een textarea. Geeft refresh() terug: aanroepen na ta.value=... in code
-   (typen wordt vanzelf bijgehouden). Werkt omdat de editor niet afbreekt (white-space:pre): 1 regel = 1 nummer. */
+/* Regelnummers links naast een textarea, plus een foutmarkering op één regel.
+   refresh(): aanroepen na ta.value=... in code (typen wordt vanzelf bijgehouden).
+   mark(regel, melding): nummer rood, lichtrode band over de regel, scrollt hem in beeld. Typen wist hem.
+   Werkt omdat de editor niet afbreekt (white-space:pre): 1 regel = 1 nummer = 1 regelhoogte. */
 function lineNumbers(ta){
  const g=document.createElement('div');g.className='gutter';g.setAttribute('aria-hidden','true');
- ta.before(g);ta.parentElement.classList.add('lines');
- let n=0;
- const refresh=()=>{const m=ta.value.split('\n').length;if(m!==n){n=m;g.textContent=Array.from({length:n},(_,i)=>i+1).join('\n');}g.scrollTop=ta.scrollTop;};
- ta.addEventListener('input',refresh);
- ta.addEventListener('scroll',()=>{g.scrollTop=ta.scrollTop;});
- refresh();return refresh;}
+ const nums=document.createElement('div'),num=document.createElement('div'),band=document.createElement('div');
+ num.className='errnum';band.className='errband';num.hidden=band.hidden=true;
+ g.append(num,nums);ta.before(g);ta.before(band);ta.parentElement.classList.add('lines');
+ let n=0,bad=0;
+ const geo=()=>{const cs=getComputedStyle(ta),lh=parseFloat(cs.lineHeight);return{lh,y:parseFloat(cs.paddingTop)+(bad-1)*lh};};
+ const sync=()=>{g.scrollTop=ta.scrollTop;if(bad){const{lh,y}=geo();band.style.top=(ta.offsetTop+y-ta.scrollTop)+'px';band.style.height=lh+'px';}};
+ const refresh=()=>{const m=ta.value.split('\n').length;if(m!==n){n=m;nums.textContent=Array.from({length:n},(_,i)=>i+1).join('\n');}sync();};
+ const clear=()=>{bad=0;num.hidden=band.hidden=true;num.title='';};
+ function mark(line,msg){
+  if(!(line>=1&&line<=n))return;
+  bad=line;const{lh,y}=geo();
+  num.textContent=line;num.title=msg||'';num.style.top=y+'px';num.style.height=lh+'px';
+  band.style.left=ta.offsetLeft+'px';num.hidden=band.hidden=false;
+  if(y<ta.scrollTop||y+lh>ta.scrollTop+ta.clientHeight)ta.scrollTop=Math.max(0,y-ta.clientHeight/3);
+  sync();}
+ ta.addEventListener('input',()=>{clear();refresh();});
+ ta.addEventListener('scroll',sync);
+ refresh();return{refresh,mark,clear};}
 
 /* Python-editor: bewaart code per opslagsleutel, Tab/Enter-inspringen, snippets invoegen
    en suggesties na "tello." (lijst komt via setCompletions). */
 const PyEditor=(ta=>{
  let key='';
  const lines=lineNumbers(ta);
- const save=()=>{store.set(key,ta.value);lines();};
+ const save=()=>{store.set(key,ta.value);lines.clear();lines.refresh();}; /* elke wijziging wist de foutmarkering */
 
  /* ---------- suggesties ---------- */
  let items=[],hits=[],act=0,cw=0;
@@ -81,9 +95,11 @@ const PyEditor=(ta=>{
  return{
   get value(){return ta.value;},
   /* Opent de code onder `k`; zonder opgeslagen code wordt def() gebruikt. */
-  open(k,def){key=k;ta.value=store.get(k)??def();ta.scrollTop=0;lines();},
+  open(k,def){key=k;ta.value=store.get(k)??def();ta.scrollTop=0;lines.clear();lines.refresh();},
   set(v){ta.value=v;save();},
   insert,
   /* list: [{name, desc, call}], call = wat na "tello." komt, bv. "move_forward(100)". */
-  setCompletions(list){items=list;}};
+  setCompletions(list){items=list;},
+  /* foutmarkering in de regelnummers */
+  mark:(line,msg)=>lines.mark(line,msg),clearMark:()=>lines.clear()};
 })($('#pycode'));
