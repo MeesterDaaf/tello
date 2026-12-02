@@ -1,4 +1,6 @@
-/* Levels: opdracht, ringen, platforms, checklist en starterscode. Alleen data. */
+/* Levels: opdracht, ringen, platforms, checklist en starterscode. Alleen data.
+   Volgorde = speelvolgorde: een level gaat open als het vorige gehaald is (of geen checklist heeft).
+   modes = toegestane editors, eerste is de standaard; zonder modes alleen Python. */
 const LEVELS=(()=>{
 function codeLines(c){return c.split('\n').filter(l=>l.trim()&&!l.trim().startsWith('#')).length;}
 const ringsAlong=(pts,h)=>pts.slice(1).map((p,i)=>{const a=pts[i],dx=p[0]-a[0],dy=p[1]-a[1];return{x:(a[0]+p[0])/2,y:(a[1]+p[1])/2,h,d:Math.atan2(dx,dy)*180/Math.PI};});
@@ -12,13 +14,7 @@ tello.connect()
 return [
  {id:'vrij',name:'Vrij oefenen',goal:'Geen opdracht: probeer van alles uit. Vlieg bijvoorbeeld door de drie ringen.',
   rings:[{x:0,y:200,h:120,d:0},{x:100,y:300,h:120,d:90},{x:200,y:400,h:170,d:0}],pads:[],checks:[],
-  py:HEAD+`print("Batterij:", tello.get_battery(), "%")
-
-tello.takeoff()
-tello.move_up(40)
-tello.move_forward(200)
-tello.land()
-`},
+  modes:['blocks','code']},
  {id:'l1',name:'Level 1 · Eerste vlucht',goal:'Stijg op bij H, vlieg 250 cm recht vooruit en land precies op platform B.',
   rings:[],pads:[{id:'B',x:0,y:250}],
   checks:[['Opgestegen',r=>r.tookoff],['Geland op platform B',r=>r.landedOn==='B'],['Geen botsing',r=>!r.crashed]],
