@@ -70,16 +70,33 @@ function createWorld(fig){
   const i=tn*3,dx=tp[i-3]-S.x,dy=tp[i-2]-S.y,dz=tp[i-1]-S.z;
   if(!tn||dx*dx+dy*dy+dz*dz>0.0004){tp[i]=S.x;tp[i+1]=S.y;tp[i+2]=S.z;tn++;tg.setDrawRange(0,tn);tg.attributes.position.needsUpdate=true;}}
 
- /* camera: slepen = draaien, scrollen = zoomen */
- let th=0.6,ph=1.08,rad=9,drag=null;const tgt=new THREE.Vector3(0,1,0),want=new THREE.Vector3();
- fig.addEventListener('pointerdown',e=>{if(e.target.closest('label'))return;drag={x:e.clientX,y:e.clientY};fig.setPointerCapture(e.pointerId);fig.style.cursor='grabbing';});
- fig.addEventListener('pointermove',e=>{if(!drag)return;th-=(e.clientX-drag.x)*0.008;ph=Math.min(1.45,Math.max(0.25,ph-(e.clientY-drag.y)*0.006));drag={x:e.clientX,y:e.clientY};});
- const endDrag=()=>{drag=null;fig.style.cursor='';};fig.addEventListener('pointerup',endDrag);fig.addEventListener('pointercancel',endDrag);
- fig.addEventListener('wheel',e=>{e.preventDefault();rad=Math.min(15,Math.max(2.5,rad*(1+Math.sign(e.deltaY)*0.08)));},{passive:false});
+ /* camera: slepen = draaien; scrollen, knijpen (trackpad/touch) of zoom() = zoomen.
+    De afstand glijdt in render() naar radT, zodat zoomen vloeiend gaat. */
+ let th=0.6,ph=1.08,rad=9,radT=9,drag=null,pinch=0;const tgt=new THREE.Vector3(0,1,0),want=new THREE.Vector3();
+ const zoom=f=>{radT=Math.min(15,Math.max(1.5,radT*f));};
+ const pts=new Map(),spread=()=>{const[a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1;};
+ fig.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.follow'))return;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});fig.setPointerCapture(e.pointerId);
+  if(pts.size===2){pinch=spread();drag=null;}else{drag={x:e.clientX,y:e.clientY};fig.style.cursor='grabbing';}});
+ fig.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2){const d=spread();zoom(pinch/d);pinch=d;return;}
+  if(!drag)return;th-=(e.clientX-drag.x)*0.008;ph=Math.min(1.45,Math.max(0.25,ph-(e.clientY-drag.y)*0.006));drag={x:e.clientX,y:e.clientY};});
+ const endDrag=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(!pts.size){drag=null;fig.style.cursor='';}};
+ fig.addEventListener('pointerup',endDrag);fig.addEventListener('pointercancel',endDrag);
+ /* Evenredig met de beweging: een trackpad stuurt veel kleine events, een muiswiel weinig grote.
+    Knijpen op een trackpad komt binnen als wheel met ctrlKey. deltaMode 1 = regels (Firefox-muiswiel). */
+ fig.addEventListener('wheel',e=>{e.preventDefault();const dy=e.deltaY*(e.deltaMode===1?16:1);zoom(Math.exp(dy*(e.ctrlKey?0.01:0.0015)));},{passive:false});
+ /* Safari stuurt knijpen als gesture-events. */
+ let g0=0;fig.addEventListener('gesturestart',e=>{e.preventDefault();g0=radT;});
+ fig.addEventListener('gesturechange',e=>{e.preventDefault();radT=g0;zoom(1/e.scale);});
  new ResizeObserver(()=>{const w=fig.clientWidth,h=fig.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}).observe(fig);
 
- /* Tekent één frame. S = Flight.S, rings = Flight.rings, ground = hoogte onder de drone (m). */
- function render(S,rings,ground,follow,dt){
+ /* Tekent één frame. S = Flight.S, rings = Flight.rings, ground = hoogte onder de drone (m),
+    view = 'hall' (zaal), 'follow' (volgt drone) of 'fpv' (vanuit de drone). */
+ let fov=50;
+ function render(S,rings,ground,view,dt){
   addTrail(S);
   ringMeshes.forEach((m,i)=>m.material.color.setHex(rings[i]?.passed?0x1f9d55:0xff6b1a));
   body.rotation.set(0,0,0);
@@ -88,11 +105,21 @@ function createWorld(fig){
   drone.position.set(S.x,S.y+0.045,S.z);drone.rotation.y=S.yaw;
   if(S.flying)rotors.forEach((r,i)=>r.rotation.y+=(i%2?-1:1)*45*dt);
   shadow.position.set(S.x,ground+0.006,S.z);shadow.material.opacity=Math.max(0.06,0.3-(S.y-ground)*0.06);
-  want.set(...(follow?[S.x,S.y,S.z]:[0,1,0]));tgt.lerp(want,0.08);
-  cam.position.set(tgt.x+rad*Math.sin(ph)*Math.sin(th),tgt.y+rad*Math.cos(ph),tgt.z+rad*Math.sin(ph)*Math.cos(th));cam.lookAt(tgt);
+  const fpv=view==='fpv';
+  drone.visible=!fpv;
+  const f=fpv?75:50;if(f!==fov){fov=cam.fov=f;cam.updateProjectionMatrix();} /* Tello-camera kijkt breed */
+  if(fpv){
+   /* camera voorop de drone, kijkt in de vliegrichting en iets omlaag */
+   const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),p=drone.position;
+   cam.position.set(p.x+fx*0.15,p.y,p.z+fz*0.15);cam.lookAt(p.x+fx*2,p.y-0.25,p.z+fz*2);}
+  else{
+   rad+=(radT-rad)*Math.min(1,dt*12);
+   want.set(...(view==='follow'?[S.x,S.y,S.z]:[0,1,0]));tgt.lerp(want,0.08);
+   cam.position.set(tgt.x+rad*Math.sin(ph)*Math.sin(th),tgt.y+rad*Math.cos(ph),tgt.z+rad*Math.sin(ph)*Math.cos(th));cam.lookAt(tgt);}
   renderer.render(scene,cam);}
 
  return{
+  zoom,
   /* Bouwt de objecten van een level opnieuw op en wist het vliegspoor. */
   reset(level,tables){build(level,tables);tn=0;tg.setDrawRange(0,0);},
   render};

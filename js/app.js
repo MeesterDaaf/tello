@@ -21,6 +21,9 @@ function showChecks(res){
  if(!LV.checks.length){const li=document.createElement('li');li.textContent='Geen checklist in dit level.';checksEl.appendChild(li);return;}
  for(const[t,f]of LV.checks){const li=document.createElement('li');li.textContent=t;if(res)li.className=f(res)?'ok':'bad';checksEl.appendChild(li);}}
 Flight.on.say=say;Flight.on.log=log;
+$('#zoomIn').addEventListener('click',()=>world?.zoom(0.8));
+$('#zoomOut').addEventListener('click',()=>world?.zoom(1.25));
+$('#view').addEventListener('change',e=>{$('#zoomIn').hidden=$('#zoomOut').hidden=e.target.value==='fpv';});
 if(!world)say('De 3D-weergave kon niet laden. Controleer je internetverbinding en herlaad de pagina.','bad');
 
 /* ---------- levels ---------- */
@@ -137,7 +140,7 @@ let last=performance.now(),tick=0;
 function frame(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;
  Flight.step(dt,now);
- world?.render(S,Flight.rings,Flight.surf(),$('#follow').checked,dt);
+ world?.render(S,Flight.rings,Flight.surf(),$('#view').value,dt);
  if(++tick%6===0)telemetry();
  requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

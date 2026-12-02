@@ -25,7 +25,15 @@
         <section class="col">
             <div class="fig" id="scene">
                 <div class="hud" id="msg" role="status">Kies een level en klik op Missie starten.</div>
-                <label class="follow"><input type="checkbox" id="follow"> Camera volgt drone</label>
+                <div class="follow">
+                    <button type="button" id="zoomIn" aria-label="Inzoomen">+</button>
+                    <button type="button" id="zoomOut" aria-label="Uitzoomen">−</button>
+                    <label>Camera <select id="view">
+                            <option value="hall">Zaal</option>
+                            <option value="follow">Volgt drone</option>
+                            <option value="fpv">Vanuit de drone</option>
+                        </select></label>
+                </div>
             </div>
             <div class="tele">
                 <div class="tile"><span>Hoogte</span><b id="tH">0 cm</b></div>
@@ -49,7 +57,7 @@
                 <ol id="log">
                     <li class="empty">Nog niets gevlogen.</li>
                 </ol>
-                <p class="small">Sleep in de zaal om rond te kijken en scroll om te zoomen. Je start op platform H en
+                <p class="small">Sleep in de zaal om rond te kijken; zoom met scrollen, knijpen of de knoppen + en −. Kies bij Camera "Vanuit de drone" om te zien wat de drone ziet. Je start op platform H en
                     kijkt naar voren: x is rechts, y is vooruit, in cm.</p>
             </div>
         </section>
