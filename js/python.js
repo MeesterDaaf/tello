@@ -7,6 +7,14 @@ _rec = []
 _st = {}
 class TelloException(Exception):
     pass
+# Noodstop bij te lange code. BaseException, zodat "except Exception" hem niet opvangt.
+# ponytail: een kale "except:" in een lus vangt hem toch; echt waterdicht = Python in een Web Worker met terminate().
+class _Stop(BaseException):
+    pass
+_dead = [False]
+def _halt(msg):
+    _dead[0] = True
+    raise _Stop(msg)
 def _line():
     f = sys._getframe(1)
     while f is not None and f.f_code.co_filename != '<missie>':
@@ -19,8 +27,8 @@ def _surface(x, y):
             h = max(h, t['h'])
     return h
 def _add(op, arg=None, dur=1.0):
-    if sum(1 for r in _rec if r['op'] != 'print') >= 400:
-        raise TelloException("Meer dan 400 commando's. Zit er een oneindige lus in je code?")
+    if _dead[0] or sum(1 for r in _rec if r['op'] != 'print') >= 400:
+        _halt("Meer dan 400 commando's. Zit er een oneindige lus in je code?")
     _rec.append({'op': op, 'arg': arg, 'line': _line()})
     _st['bat'] = max(0.0, _st['bat'] - dur * 0.13)
 def _int(v, lo, hi, name):
@@ -148,18 +156,19 @@ def _sleep(s):
         s = float(s)
     except Exception:
         raise TelloException('time.sleep: geef een getal.')
-    if s < 0:
-        raise TelloException('time.sleep: geen negatieve tijd.')
+    if not s >= 0:  # vangt ook NaN
+        raise TelloException('time.sleep: geef een positief getal.')
     _add('wait', min(s, 30.0), s)
 time.sleep = _sleep
 def _print(*a, sep=' ', end='\n', **k):
-    if len(_rec) > 3000:
-        raise TelloException('Te veel print-uitvoer.')
+    if _dead[0] or len(_rec) > 3000:
+        _halt('Te veel print-uitvoer. Zit er een oneindige lus in je code?')
     _rec.append({'op': 'print', 'arg': sep.join(str(x) for x in a), 'line': _line()})
 def _run(src, level_json):
     global _L
     _L = json.loads(level_json)
     _rec.clear()
+    _dead[0] = False
     _st.clear()
     _st.update({'x': 0.0, 'y': 0.0, 'z': 0.0, 'yaw': 0.0, 'fly': False, 'bat': 100.0})
     cnt = [0]
@@ -169,7 +178,7 @@ def _run(src, level_json):
         if event == 'line':
             cnt[0] += 1
             if cnt[0] > 200000:
-                raise TelloException('Je code loopt te lang door. Zit er een oneindige lus in?')
+                _halt('Je code loopt te lang door. Zit er een oneindige lus in?')
         return tr
     try:
         code = compile(src, '<missie>', 'exec')
@@ -180,26 +189,34 @@ def _run(src, level_json):
     sys.settrace(tr)
     try:
         exec(code, g)
+    except SystemExit:
+        pass  # exit() / sys.exit(): gewoon stoppen, geen fout
     except BaseException as e:
         ln = 0
         for fr in traceback.extract_tb(e.__traceback__):
             if fr.filename == '<missie>':
                 ln = fr.lineno
-        err = (f'{type(e).__name__}: {e}', ln)
+        err = (str(e) if isinstance(e, _Stop) else f'{type(e).__name__}: {e}', ln)
     finally:
         sys.settrace(None)
-    return json.dumps({'rec': _rec, 'err': err[0] if err else None, 'line': err[1] if err else 0})
+    return json.dumps({'rec': _rec, 'err': err[0] if err else None, 'line': err[1] if err else 0, 'halt': _dead[0]})
 `;
+const PYODIDE='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
 let ready=null;
+/* Laadt Pyodide eenmalig. Mislukt het (of duurt het > 2 min), dan probeert de volgende aanroep het opnieuw. */
 function load(status){
  if(ready)return ready;
  status('Python wordt geladen… (eenmalig, ±10 MB)');
- ready=new Promise(res=>{
-  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
-  s.onload=async()=>{try{const py=await loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'});py.runPython(PYSETUP);status('Python is klaar.');res(py);}catch(e){status('Python kon niet laden. Gebruik Code of Blokken.');res(null);}};
-  s.onerror=()=>{status('Python kon niet laden. Controleer je internet, of gebruik Code of Blokken.');res(null);};
+ const p=new Promise(res=>{
+  const fail=(msg,e)=>{if(e)console.error(e);if(ready===p)ready=null;status(msg);res(null);};
+  const timer=setTimeout(()=>fail('Python laden duurt te lang. Probeer het opnieuw, of gebruik Code of Blokken.'),120000);
+  const go=async()=>{try{const py=await loadPyodide({indexURL:PYODIDE});py.runPython(PYSETUP);clearTimeout(timer);status('Python is klaar.');res(py);}
+   catch(e){clearTimeout(timer);fail('Python kon niet laden. Probeer het opnieuw, of gebruik Code of Blokken.',e);}};
+  if(window.loadPyodide){go();return;}
+  const s=document.createElement('script');s.src=PYODIDE+'pyodide.js';s.onload=go;
+  s.onerror=()=>{clearTimeout(timer);s.remove();fail('Python kon niet laden. Controleer je internet en probeer het opnieuw.');};
   document.head.appendChild(s);});
- return ready;}
+ ready=p;return p;}
 function fmt(r){
  if(r.op==='takeoff'||r.op==='land')return r.op+'()';
  if(r.op==='wait')return `time.sleep(${r.arg})`;
@@ -209,10 +226,11 @@ function fmt(r){
  return `${Commands.PYNAME[r.op]}(${r.arg})`;}
 /* Voert src uit en geeft {cmds, pyErr} of {err} terug. */
 async function run(src,tables,status){
- const py=await load(status);if(!py)return{err:'Python kon niet laden. Gebruik het tabblad Code of Blokken.'};
+ const py=await load(status);if(!py)return{err:'Python kon niet laden. Klik opnieuw op Missie starten om het nog eens te proberen.'};
  const out=JSON.parse(py.globals.get('_run')(src,JSON.stringify({tables})));
  const cmds=out.rec.map(r=>({op:r.op,arg:r.arg,line:r.line,raw:fmt(r)}));
  const pyErr=out.err?`${out.line?`Regel ${out.line}: `:''}${out.err}`:null;
+ if(out.halt)return{err:pyErr+' De drone vliegt niet.'}; /* oneindige lus: niet eerst honderden commando's navliegen */
  if(!cmds.length)return{err:pyErr||'Je code geeft de drone geen enkel commando.'};
  return{cmds,pyErr};}
 return{load,run};

@@ -45,9 +45,11 @@ function parse(txt){
    const node={op,arg:v,raw,line:n};cur.push(node);if(op==='repeat'){node.body=[];stack.push(node.body);}continue;}
   return{err:`Regel ${n}: onbekend commando "${parts[0]}".`};}
  if(stack.length>1)return{err:'Er mist een "end" bij een "repeat".'};
- const flat=[];(function f(ns){for(const x of ns){if(x.op==='repeat'){for(let k=0;k<x.arg;k++)f(x.body);}else flat.push(x);}})(root);
- if(!flat.length)return{err:'Er staan nog geen commando\'s in de missie.'};
- if(flat.length>400)return{err:'De missie is te lang (meer dan 400 stappen).'};
+ /* Eerst tellen, dan pas uitrollen: geneste repeats (20^n) zouden anders het tabblad bevriezen. */
+ const size=ns=>ns.reduce((n,x)=>n+(x.op==='repeat'?x.arg*size(x.body):1),0),total=size(root);
+ if(!total)return{err:'Er staan nog geen commando\'s in de missie.'};
+ if(total>400)return{err:'De missie is te lang (meer dan 400 stappen).'};
+ const flat=[];(function f(ns){for(const x of ns){if(x.op==='repeat'){if(size(x.body))for(let k=0;k<x.arg;k++)f(x.body);}else flat.push(x);}})(root);
  return{tree:root,cmds:flat};}
 const PYNAME={forward:'move_forward',back:'move_back',left:'move_left',right:'move_right',up:'move_up',down:'move_down',cw:'rotate_clockwise',ccw:'rotate_counter_clockwise'};
 const FLIPN={f:'flip_forward',b:'flip_back',l:'flip_left',r:'flip_right'};

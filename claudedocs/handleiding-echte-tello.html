@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Naar de echte Tello</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: lesmateriaal, rustig en concreet, voor MBO-4 studenten
+   IDEA de checklist die een piloot afwerkt voor de start, in de huisstijl van de Tello-simulator
+   PICTURE jouw laptop -> klasrouter -> jouw drone, met het IP-adres van de sticker groot in beeld
+   COLOUR zaalblauw #1747a6 als vlak bovenaan, wit papier, oranje #c2410c als accent, groen/rood voor goed/fout
+   TYPE Barlow Condensed 700 + Barlow
+   LAYOUT laptop: titel en conclusie boven, picture over de volle breedte, daarna stappen in één kolom met codeblokken; telefoon: alles onder elkaar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1120);--ink:light-dark(#101a2e,#e7ecf6);--mute:light-dark(#4c5873,#a3aec4);--line:light-dark(#dbe1ed,#263049);--soft:light-dark(#f3f6fb,#141c2f);--blue:#1747a6;--acc:light-dark(#c2410c,#ff8a4c);--ok:light-dark(#15803d,#4ade80);--bad:light-dark(#c62828,#ff8a80);--code:light-dark(#0f1b33,#0a1222)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:900px;margin:0 auto}
+.top{background:var(--blue);color:#fff}
+h1{font:700 clamp(36px,6vw,52px)/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0;max-width:62ch;font-size:18px;opacity:.95}
+h2{font:700 clamp(26px,3.4vw,32px)/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+h3{font:600 18px/1.3 Barlow,sans-serif;margin:18px 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--acc)}
+code{font:.9em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.route{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:26px}
+.stop{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:14px;text-align:center;height:100%}
+.stop svg{width:72px;height:56px;display:block;margin:0 auto 6px}
+.stop b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.stop span{font-size:15px;opacity:.9}
+.sticker{display:inline-block;margin-top:8px;background:#fff;color:#101a2e;border-radius:8px;padding:4px 10px;font:600 16px ui-monospace,Menlo,monospace;white-space:nowrap;box-shadow:2px 2px 0 #ff6b1a}
+.arrow{font:700 30px/1 Barlow,sans-serif;color:#ffb38a}
+.line{margin-top:18px;background:var(--code);color:#e7ecf6;border-radius:12px;padding:12px 16px;font:15px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto}
+.line mark{background:#ff6b1a;color:#101a2e;border-radius:4px;padding:0 4px}
+@media(max-width:600px){.route{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg);justify-self:center}}
+.step{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;padding:18px 0;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0}
+.num{width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 22px "Barlow Condensed",sans-serif}
+.step h3{margin-top:6px}
+.code{position:relative;margin:8px 0 12px}
+.code pre{margin:0;background:var(--code);color:#e7ecf6;border-radius:10px;padding:12px 16px;padding-right:86px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto}
+.copy{position:absolute;top:6px;right:6px;min-height:36px;font:600 14px Barlow,sans-serif;border-radius:8px;border:1px solid #3a4a6b;background:#1c2a47;color:#fff;padding:4px 12px;cursor:pointer}
+.copy:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.os{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:4px 18px}
+.os h4{font:600 15px Barlow,sans-serif;color:var(--mute);margin:6px 0 0}
+.soft{background:var(--soft)}
+.rules{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:12px}
+.rules li{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.rules b{display:block;font:700 19px/1.2 "Barlow Condensed",sans-serif;margin-bottom:2px}
+.diff{width:100%;border-collapse:collapse;font-size:16px}
+.diff th,.diff td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+.diff th{font:600 15px Barlow,sans-serif;color:var(--mute)}
+.diff td:first-child{font-weight:600;width:24%}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;background:var(--bg)}
+summary{cursor:pointer;padding:12px 16px;font-weight:600;min-height:44px}
+summary code{font-weight:500}
+summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:12px}
+details>div{padding:0 16px 8px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.foot{color:var(--mute);font-size:15px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0;width:auto!important}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute);font-weight:600}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in">
+ <h1>Je code naar de echte Tello</h1>
+ <p class="lead">De code gaat niet óp de drone. Je script draait op je eigen laptop en stuurt elk commando via de wifi van de klas naar jouw drone. Daarvoor heeft je code maar één regel extra nodig: het IP-adres van jouw drone.</p>
+ <div class="route" aria-label="Jouw laptop is via de klasrouter verbonden met jouw drone">
+  <div class="stop"><svg viewBox="0 0 72 56" aria-hidden="true"><rect x="12" y="6" width="48" height="32" rx="3" fill="#fff"/><rect x="16" y="10" width="40" height="24" fill="#0f1b33"/><path d="M20 16h18M20 21h26M20 26h14" stroke="#ff6b1a" stroke-width="2.5" stroke-linecap="round"/><path d="M4 42h64l-5 8H9z" fill="#c9d4ea"/></svg><b>Jouw laptop</b><span>draait <code>missie.py</code></span></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="stop"><svg viewBox="0 0 72 56" aria-hidden="true"><rect x="10" y="30" width="52" height="16" rx="4" fill="#fff"/><circle cx="20" cy="38" r="2.5" fill="#1f9d55"/><circle cx="28" cy="38" r="2.5" fill="#1f9d55"/><path d="M20 30V10M52 30V10" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M28 14a12 12 0 0 1 16 0M24 9a18 18 0 0 1 24 0" stroke="#ffb38a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b>Wifi van de klas</b><span>de router van je docent</span></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="stop"><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M16 16l40 24M56 16L16 40" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="26" y="20" width="20" height="16" rx="4" fill="#fff"/><rect x="26" y="20" width="20" height="4" rx="2" fill="#ff6b1a"/><g fill="none" stroke="#fff" stroke-width="3"><circle cx="14" cy="14" r="9"/><circle cx="58" cy="14" r="9"/><circle cx="14" cy="42" r="9"/><circle cx="58" cy="42" r="9"/></g></svg><b>Jouw drone</b><span class="sticker">192.168.50.103</span></div>
+ </div>
+ <div class="line">tello = Tello(<mark>"192.168.50.103"</mark>)   # het IP van de sticker op jouw drone</div>
+</div></header>
+
+<main>
+<section class="band"><div class="in">
+ <h2>Eén keer vooraf: Python en djitellopy installeren</h2>
+ <p>Doe dit thuis of op een netwerk met internet, vóór de les. De installatie haalt een paar honderd MB binnen en duurt even.</p>
+ <div class="step"><div class="num">1</div><div>
+  <h3>Installeer Python 3</h3>
+  <p>Download de nieuwste versie van <a href="https://www.python.org/downloads/">python.org/downloads</a>. Op Windows: zet een vinkje bij <b>Add python.exe to PATH</b> voordat je op Install klikt.</p>
+ </div></div>
+ <div class="step"><div class="num">2</div><div>
+  <h3>Installeer djitellopy</h3>
+  <p>Open een terminal (Windows: Opdrachtprompt, Mac: Terminal) en typ:</p>
+  <div class="os">
+   <div><h4>Windows</h4><div class="code"><pre>py -m pip install djitellopy</pre><button class="copy" type="button">Kopieer</button></div></div>
+   <div><h4>Mac</h4><div class="code"><pre>python3 -m pip install djitellopy</pre><button class="copy" type="button">Kopieer</button></div></div>
+  </div>
+ </div></div>
+ <div class="step"><div class="num">3</div><div>
+  <h3>Controleer of het werkt</h3>
+  <div class="os">
+   <div><h4>Windows</h4><div class="code"><pre>py -c "import djitellopy; print('Klaar!')"</pre><button class="copy" type="button">Kopieer</button></div></div>
+   <div><h4>Mac</h4><div class="code"><pre>python3 -c "import djitellopy; print('Klaar!')"</pre><button class="copy" type="button">Kopieer</button></div></div>
+  </div>
+  <p>Zie je <span class="ok">Klaar!</span>, dan ben je er klaar voor. Krijg je een foutmelding, kijk dan onderaan bij <a href="#problemen">Problemen oplossen</a>.</p>
+ </div></div>
+</div></section>
+
+<section class="band soft"><div class="in">
+ <h2>In de les: zo vlieg je</h2>
+ <div class="step"><div class="num">1</div><div>
+  <h3>Verbind je laptop met de wifi van de klas</h3>
+  <p>De naam en het wachtwoord van het netwerk krijg je van je docent. Gebruik niet de schoolwifi: dan kan je laptop de drone niet bereiken.</p>
+ </div></div>
+ <div class="step"><div class="num">2</div><div>
+  <h3>Zoek het IP-adres van jouw drone</h3>
+  <p>Het staat op de sticker op de drone, bijvoorbeeld <code>192.168.50.103</code>. Elke drone heeft een eigen adres. Gebruik alleen het adres van jouw drone, anders gaat de drone van een klasgenoot vliegen.</p>
+ </div></div>
+ <div class="step"><div class="num">3</div><div>
+  <h3>Kopieer je code uit de simulator</h3>
+  <p>Vul in de simulator onder <b>Naar je echte Tello</b> het IP-adres in en klik op <b>Kopieer als Python</b>. Het adres staat dan al op de goede plek in je code. Code en blokken worden vanzelf omgezet naar Python.</p>
+  <p>Plak de code in een nieuw bestand en sla het op als <code>missie.py</code>, bijvoorbeeld in VS Code.</p>
+ </div></div>
+ <div class="step"><div class="num">4</div><div>
+  <h3>Zet de drone neer en zet hem aan</h3>
+  <p>Op de vloer, in een open stuk van het lokaal, met de camera van je af. Wacht tot het lampje rustig knippert.</p>
+ </div></div>
+ <div class="step"><div class="num">5</div><div>
+  <h3>Start je missie</h3>
+  <p>Ga in de terminal naar de map met je bestand en start het:</p>
+  <div class="os">
+   <div><h4>Windows</h4><div class="code"><pre>py missie.py</pre><button class="copy" type="button">Kopieer</button></div></div>
+   <div><h4>Mac</h4><div class="code"><pre>python3 missie.py</pre><button class="copy" type="button">Kopieer</button></div></div>
+  </div>
+  <p>Vraagt Windows of Python toegang mag krijgen tot het netwerk? Klik op <b>Toegang toestaan</b>. Anders hoort je laptop de drone niet terug.</p>
+ </div></div>
+</div></section>
+
+<section class="band"><div class="in">
+ <h2>Veilig vliegen</h2>
+ <ul class="rules">
+  <li><b>Ruimte</b>Minstens 2 meter vrij om de drone heen. Niemand staat ervoor of eronder.</li>
+  <li><b>Eindig met land()</b>Zet <code>land()</code> altijd aan het eind. Gebruik <code>try</code> en <code>finally</code> zodat de drone ook landt als je code een fout heeft, net als in level 7.</li>
+  <li><b>Ctrl+C is geen noodstop</b>Ctrl+C stopt je script, maar de drone blijft dan zweven. Roep je docent als iets misgaat.</li>
+  <li><b>Batterij</b>Controleer hem eerst met <code>print(tello.get_battery())</code>. Flips lukken alleen boven 50%.</li>
+  <li><b>Geen video</b>Laat <code>streamon()</code> weg. Videostreams van alle drones tegelijk maken de wifi van de klas traag.</li>
+  <li><b>Handen eraf</b>Pak een vliegende drone nooit vast. Wacht tot hij geland is en de propellers stilstaan.</li>
+ </ul>
+</div></section>
+
+<section class="band soft"><div class="in">
+ <h2>Wat anders is dan in de simulator</h2>
+ <div class="scroll"><table class="diff stack">
+  <thead><tr><th>Onderwerp</th><th>Simulator</th><th>Echte drone</th></tr></thead>
+  <tbody>
+   <tr><td>Uitvoeren</td><td>Voert eerst je hele code uit en vliegt daarna.</td><td>Voert elke regel meteen uit. Een fout halverwege stopt je programma terwijl de drone vliegt.</td></tr>
+   <tr><td>Sensoren</td><td>Geven precies de juiste waarde.</td><td>Wijken een paar centimeter af. Vergelijk met <code>&lt;</code> of <code>&gt;</code>, nooit met <code>==</code>.</td></tr>
+   <tr><td>Bewegen</td><td>Vliegt precies de afstand die je opgeeft.</td><td>Drijft een beetje af, vooral boven een egale of glimmende vloer. Ringen en platforms raak je niet altijd precies.</td></tr>
+   <tr><td>Ruimte</td><td>Een zaal van 10 bij 10 meter.</td><td>Jouw lokaal. Pas afstanden aan zodat je nergens tegenaan vliegt.</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+
+<section class="band" id="problemen"><div class="in">
+ <h2>Problemen oplossen</h2>
+ <details><summary><code>No module named 'djitellopy'</code></summary><div>
+  <p>djitellopy is niet geïnstalleerd, of op een andere Python-versie dan die je nu gebruikt. Installeer het opnieuw met dezelfde opdracht waarmee je je script start: <code>py -m pip install djitellopy</code> (Windows) of <code>python3 -m pip install djitellopy</code> (Mac).</p>
+ </div></details>
+ <details><summary>Het blijft hangen bij <code>connect()</code>, of je krijgt <code>Did not receive a state packet</code></summary><div>
+  <p>Je laptop bereikt de drone niet. Loop deze punten na:</p>
+  <ul><li>Zit je laptop op de wifi van de klas, en niet op de schoolwifi?</li><li>Staat het IP-adres van jouw drone in <code>Tello("…")</code>, precies zoals op de sticker?</li><li>Staat de drone aan, met een rustig knipperend lampje?</li><li>Mag Python door de firewall? Windows: Instellingen, Windows-beveiliging, Firewall, App toestaan via firewall, en dan Python aanvinken. Mac: Systeeminstellingen, Netwerk, Firewall, Opties.</li></ul>
+ </div></details>
+ <details><summary><code>Command 'takeoff' was unsuccessful</code></summary><div>
+  <p>De drone weigert op te stijgen. Meestal is de batterij te leeg, of staat de drone niet vlak. Zet hem op een vlakke vloer, zet hem uit en weer aan, en probeer het opnieuw. Helpt dat niet, laad de batterij dan op.</p>
+ </div></details>
+ <details><summary>Er gaat een andere drone vliegen</summary><div>
+  <p>Je gebruikt het IP-adres van een andere drone. Stop je script en controleer de sticker.</p>
+ </div></details>
+ <details><summary>Een beweging geeft een foutmelding</summary><div>
+  <p>Bewegingen moeten tussen 20 en 500 cm zijn, en draaien tussen 1 en 360 graden, in hele getallen. Het lokaal is ook kleiner dan de zaal in de simulator: past je route wel?</p>
+ </div></details>
+ <details><summary>De drone landt vanzelf</summary><div>
+  <p>De batterij is bijna leeg. Laad hem op voordat je weer vliegt.</p>
+ </div></details>
+ <p class="foot">Kom je er niet uit? Schrijf de foutmelding precies over en laat hem aan je docent zien.</p>
+</div></section>
+</main>
+
+<script>
+{
+ for(const t of document.querySelectorAll('table.stack')){const h=[...t.tHead.rows[0].cells].map(c=>c.textContent);for(const r of t.tBodies[0].rows)[...r.cells].forEach((c,i)=>{c.dataset.l=h[i];});}
+ for(const b of document.querySelectorAll('.copy')){
+  b.addEventListener('click',async()=>{
+   const t=b.previousElementSibling.textContent;
+   try{await navigator.clipboard.writeText(t);b.textContent='Gekopieerd';}
+   catch(_){const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Geselecteerd';}
+   setTimeout(()=>{b.textContent='Kopieer';},2000);
+  });
+ }
+}
+</script>
+</body>
+</html>

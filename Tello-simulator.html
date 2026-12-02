@@ -121,6 +121,12 @@
                 </div>
                 <p class="small" style="margin-top:0">Python-code uit de simulator werkt ongewijzigd met de echte drone
                     (<code>pip install djitellopy</code>). Code en blokken worden eerst omgezet naar Python.</p>
+                <label class="ip">IP van mijn drone
+                    <input id="droneIp" inputmode="decimal" autocomplete="off" spellcheck="false"
+                        placeholder="bijv. 192.168.50.103" aria-describedby="ipHelp">
+                </label>
+                <p class="small" id="ipHelp">Staat op de sticker van je drone. Bij het kopiëren komt het in
+                    <code>Tello("…")</code>. Laat het leeg als je laptop direct met de wifi van de drone verbonden is.</p>
                 <pre id="pyout" hidden></pre>
             </div>
         </section>

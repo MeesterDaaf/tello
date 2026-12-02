@@ -30,7 +30,7 @@ const Flight=(()=>{
   if(op==='print'){on.log(arg,'pr');return;}
   if(op==='takeoff')return takeoff();
   if(op==='land')return land();
-  if(op==='wait')return sleep(arg*1000);
+  if(op==='wait'){const end=performance.now()+arg*1000;while(!ctl.stopReq&&performance.now()<end)await sleep(Math.min(100,end-performance.now()));return;} /* Stop werkt ook tijdens wachten */
   if(!S.flying)throw new Error('De drone moet eerst opstijgen (takeoff).');
   if(['forward','back','left','right'].includes(op)){
    const d=arg/100,f=fwd(),r=rgt(),v={forward:[f.x,f.z],back:[-f.x,-f.z],right:[r.x,r.z],left:[-r.x,-r.z]}[op];

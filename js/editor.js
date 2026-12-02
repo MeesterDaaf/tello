@@ -1,8 +1,20 @@
+/* Regelnummers links naast een textarea. Geeft refresh() terug: aanroepen na ta.value=... in code
+   (typen wordt vanzelf bijgehouden). Werkt omdat de editor niet afbreekt (white-space:pre): 1 regel = 1 nummer. */
+function lineNumbers(ta){
+ const g=document.createElement('div');g.className='gutter';g.setAttribute('aria-hidden','true');
+ ta.before(g);ta.parentElement.classList.add('lines');
+ let n=0;
+ const refresh=()=>{const m=ta.value.split('\n').length;if(m!==n){n=m;g.textContent=Array.from({length:n},(_,i)=>i+1).join('\n');}g.scrollTop=ta.scrollTop;};
+ ta.addEventListener('input',refresh);
+ ta.addEventListener('scroll',()=>{g.scrollTop=ta.scrollTop;});
+ refresh();return refresh;}
+
 /* Python-editor: bewaart code per opslagsleutel, Tab/Enter-inspringen, snippets invoegen
    en suggesties na "tello." (lijst komt via setCompletions). */
 const PyEditor=(ta=>{
  let key='';
- const save=()=>store.set(key,ta.value);
+ const lines=lineNumbers(ta);
+ const save=()=>{store.set(key,ta.value);lines();};
 
  /* ---------- suggesties ---------- */
  let items=[],hits=[],act=0,cw=0;
@@ -21,7 +33,8 @@ const PyEditor=(ta=>{
   let top=parseFloat(cs.paddingTop)+(row+1)*lh-ta.scrollTop;
   if(top+box.offsetHeight>ta.clientHeight)top-=lh+box.offsetHeight;
   const left=parseFloat(cs.paddingLeft)+col*cw-ta.scrollLeft;
-  box.style.top=Math.max(0,top)+'px';box.style.left=Math.max(0,Math.min(ta.clientWidth-box.offsetWidth,left))+'px';}
+  /* lijst staat in .ed, de textarea begint na de regelnummers: offsetLeft erbij */
+  box.style.top=Math.max(0,top)+'px';box.style.left=ta.offsetLeft+Math.max(0,Math.min(ta.clientWidth-box.offsetWidth,left))+'px';}
  function show(){
   const m=typed();if(!m){hide();return;}
   const q=m[1].toLowerCase(),starts=i=>i.call.toLowerCase().startsWith(q);
@@ -68,7 +81,7 @@ const PyEditor=(ta=>{
  return{
   get value(){return ta.value;},
   /* Opent de code onder `k`; zonder opgeslagen code wordt def() gebruikt. */
-  open(k,def){key=k;ta.value=store.get(k)??def();},
+  open(k,def){key=k;ta.value=store.get(k)??def();ta.scrollTop=0;lines();},
   set(v){ta.value=v;save();},
   insert,
   /* list: [{name, desc, call}], call = wat na "tello." komt, bv. "move_forward(100)". */

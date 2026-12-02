@@ -13,8 +13,11 @@ LAYOUT: zaal, scorebord en opdracht links, programmeren rechts; gestapeld op sma
     --soft: light-dark(#f3f6fb, #1b2540);
     --blue: #1747a6;
     --acc: #ff6b1a;
-    --ok: #1f9d55;
-    --bad: #d93636
+    /* contrast ≥ 4.5:1 als tekst op het paneel, in licht én donker */
+    --acc-strong: #c2410c;
+    --focus: light-dark(#0b4fb3, #ffd166);
+    --ok: light-dark(#15803d, #4ade80);
+    --bad: light-dark(#c62828, #ff8a80)
 }
 
 :root[data-theme=light] {
@@ -191,7 +194,7 @@ button:hover {
 button:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-    outline: 3px solid var(--acc);
+    outline: 3px solid var(--focus);
     outline-offset: 2px
 }
 
@@ -201,8 +204,8 @@ button:disabled {
 }
 
 button.pri {
-    background: var(--acc);
-    border-color: var(--acc);
+    background: var(--acc-strong);
+    border-color: var(--acc-strong);
     color: #fff
 }
 
@@ -553,4 +556,70 @@ details summary {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis
+}
+
+/* IP van de echte drone */
+.ip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    align-items: center;
+    font-weight: 600;
+    font-size: 15px;
+    margin-top: 10px
+}
+
+.ip input {
+    font: 15px ui-monospace, Menlo, Consolas, monospace;
+    min-height: 44px;
+    flex: 1 1 200px;
+    max-width: 260px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 6px 10px;
+    background: var(--soft);
+    color: var(--ink)
+}
+
+.ip input:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px
+}
+
+.ip input[aria-invalid=true] {
+    border-color: var(--bad)
+}
+
+/* regelnummers in de editors */
+.ed.lines {
+    display: flex
+}
+
+.ed.lines textarea {
+    flex: 1 1 auto;
+    width: auto
+}
+
+.gutter {
+    flex: none;
+    min-width: 3.2em;
+    padding: 12px 8px 40px 6px;
+    overflow: hidden;
+    font: 14.5px/1.5 ui-monospace, Menlo, Consolas, monospace;
+    white-space: pre;
+    text-align: right;
+    color: var(--mute);
+    background: var(--soft);
+    border-right: 1px solid var(--line);
+    user-select: none
+}
+
+/* focusrand om de hele editor, niet half afgesneden om het tekstvak */
+.ed.lines:focus-within {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px
+}
+
+.ed.lines textarea:focus-visible {
+    outline: none
 }

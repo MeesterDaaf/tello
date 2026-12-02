@@ -48,7 +48,9 @@ levelSel.addEventListener('change',()=>{
  logEl.innerHTML='<li class="empty">Nog niets gevlogen.</li>';say('Lees de opdracht en klik op Missie starten.');});
 
 /* ---------- editors en tabs ---------- */
-code.value=Commands.PRESETS.rings;
+const codeLines=lineNumbers(code);
+const setCode=v=>{code.value=v;codeLines();};
+setCode(Commands.PRESETS.rings);
 if(Blocks){Blocks.build(Commands.parse(code.value).tree);new ResizeObserver(()=>{if(!$('#edB').hidden)Blocks.resize();}).observe($('#edB'));}
 $('#starter').addEventListener('click',()=>{PyEditor.set(pyDefault());say('Starterscode teruggezet.');});
 $('#libq').addEventListener('input',e=>Library.render($('#lib'),e.target.value,PyEditor.insert));
@@ -67,9 +69,9 @@ $('#tabP').addEventListener('click',()=>setMode('python'));
 $('#tabC').addEventListener('click',()=>setMode('code'));
 $('#tabB').addEventListener('click',()=>setMode('blocks'));
 $('#conv').addEventListener('click',()=>{
- if(mode==='blocks'){code.value=Blocks.toText()||'# Zet blokken onder "bij start"';setMode('code');}
+ if(mode==='blocks'){setCode(Blocks.toText()||'# Zet blokken onder "bij start"');setMode('code');}
  else{const p=Commands.parse(code.value);if(p.err){say(p.err,'bad');return;}Blocks.build(p.tree);setMode('blocks');}});
-$('#preset').addEventListener('change',e=>{const v=e.target.value;if(!v)return;code.value=Commands.PRESETS[v];Blocks?.build(Commands.parse(code.value).tree);e.target.value='';say('Voorbeeld geladen.');});
+$('#preset').addEventListener('change',e=>{const v=e.target.value;if(!v)return;setCode(Commands.PRESETS[v]);Blocks?.build(Commands.parse(code.value).tree);e.target.value='';say('Voorbeeld geladen.');});
 /* Tekst van de huidige tekst/blokken-editor. */
 const commandText=()=>mode==='blocks'?Blocks.toText():code.value;
 
@@ -85,23 +87,26 @@ async function run(){
  if(ctl.running||Flight.busy)return;
  if(S.crashed||S.tookoff)reset(true);
  ctl.running=true;ctl.stopReq=false;setUI();logEl.innerHTML='';showChecks(null);
- const m=await getMission();
- if(m.err){say(m.err,'bad');log(m.err,'bad');ctl.running=false;setUI();return;}
- say('Missie loopt…');let step=0;
+ const runMode=mode;let m=null,step=0; /* tabwissel tijdens de vlucht verandert niets aan deze missie */
  try{
+  m=await getMission();
+  if(m.err){say(m.err,'bad');log(m.err,'bad');return;}
+  say('Missie loopt…');
   for(const c of m.cmds){if(ctl.stopReq)break;
    if(c.op==='print'){await Flight.exec(c);continue;}
-   step++;log(`${mode==='python'?`Regel ${c.line}`:`Stap ${step}`}: ${c.raw}`);$('#now').textContent=c.raw;
-   if(mode==='blocks')Blocks.highlight(c.line);
+   step++;log(`${runMode==='python'?`Regel ${c.line}`:`Stap ${step}`}: ${c.raw}`);$('#now').textContent=c.raw;
+   if(runMode==='blocks')Blocks.highlight(c.line);
    await Flight.exec(c);if(S.crashed)break;await sleep(200);}
   if(m.pyErr&&!S.crashed&&!ctl.stopReq){say(m.pyErr,'bad');log(m.pyErr,'bad');if(S.flying){log('Je programma stopte door een fout. De drone landt zelf.');await Flight.land();}}
   else if(ctl.stopReq&&!S.crashed&&S.flying){say('Missie gestopt. De drone landt.');await Flight.land();}
- }catch(e){say(e.message,'bad');log(e.message,'bad');if(S.flying&&!S.crashed)await Flight.land();}
- Blocks?.highlight(null);
- ctl.running=false;$('#now').textContent='–';setUI();
+ }catch(e){console.error(e);say(e.message,'bad');log(e.message,'bad');if(S.flying&&!S.crashed)await Flight.land().catch(()=>{});}
+ finally{Blocks?.highlight(null);ctl.running=false;$('#now').textContent='–';setUI();} /* knoppen nooit vast */
+ if(!m||m.err)return;
  if(!ctl.stopReq||S.crashed||ctl.lowBat)finish(m);else if(!S.crashed)say('Missie gestopt.');}
+/* Code zonder commentaar en tekst tussen aanhalingstekens, zodat "# gebruik een for-lus" geen check afvinkt. */
+const codeForChecks=src=>src.replace(/("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|#[^\n]*)/g,t=>t[0]==='#'?'':'""');
 function finish(m){
- const res={...Flight.result(),code:m.text||''};
+ const res={...Flight.result(),code:codeForChecks(m.text||'')};
  showChecks(res);
  if(S.crashed||m.pyErr)return;
  if(S.flying){say('Missie klaar, maar de drone zweeft nog. Eindig met land().','bad');return;}
@@ -116,10 +121,17 @@ $('#stop').addEventListener('click',()=>{ctl.stopReq=true;});
 $('#reset').addEventListener('click',()=>{if(ctl.running)ctl.stopReq=true;else reset();});
 
 /* ---------- export naar Python ---------- */
+const ipEl=$('#droneIp'),IP_RE=/^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/;
+ipEl.value=store.get('tello-ip')||'';
+ipEl.addEventListener('input',()=>{store.set('tello-ip',ipEl.value.trim());ipEl.removeAttribute('aria-invalid');});
+/* Zet het IP van de drone in een lege Tello(); een adres dat de student zelf schreef blijft staan. */
+const withIp=(txt,ip)=>ip?txt.replace(/\bTello\(\s*\)/g,`Tello("${ip}")`):txt;
 $('#py').addEventListener('click',async()=>{
- const pre=$('#pyout'),btn=$('#py');let txt;
+ const pre=$('#pyout'),btn=$('#py'),ip=ipEl.value.trim();let txt;
+ if(ip&&!IP_RE.test(ip)){ipEl.setAttribute('aria-invalid','true');ipEl.focus();say('Dat IP-adres klopt niet. Het ziet eruit als 192.168.50.103.','bad');return;}
  if(mode==='python')txt=PyEditor.value;
  else{const p=Commands.parse(commandText());if(p.err){say(p.err,'bad');return;}txt=Commands.toPy(p.tree);}
+ txt=withIp(txt,ip);
  pre.textContent=txt;pre.hidden=false;
  try{await navigator.clipboard.writeText(txt);btn.textContent='Gekopieerd!';}
  catch(_){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Geselecteerd: kopieer met Cmd+C';}
@@ -137,11 +149,14 @@ function telemetry(){
 /* ---------- start ---------- */
 fillLevels();loadPy();showModes();reset(true);
 let last=performance.now(),tick=0;
+const viewSel=$('#view');
 function frame(now){
+ requestAnimationFrame(frame); /* eerst plannen: één fout mag de lus (en dus de vlucht) niet stilzetten */
  const dt=Math.min(0.05,(now-last)/1000);last=now;
- Flight.step(dt,now);
- world?.render(S,Flight.rings,Flight.surf(),$('#view').value,dt);
- if(++tick%6===0)telemetry();
- requestAnimationFrame(frame);}
+ try{
+  Flight.step(dt,now);
+  world?.render(S,Flight.rings,Flight.surf(),viewSel.value,dt);
+  if(++tick%6===0)telemetry();
+ }catch(e){console.error(e);}}
 requestAnimationFrame(frame);
 }
