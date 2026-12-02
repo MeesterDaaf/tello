@@ -37,23 +37,19 @@ Al opgelost: tabblad bevriest bij geneste repeats, knoppen die vast bleven staan
 - Twee keer `takeoff()` geeft geen fout. Ook dit eerst nagaan op de echte drone.
 - Echt waterdicht stoppen van oneindige lussen, ook met een kale `except:`, kan alleen met Python in een Web Worker (`terminate()`).
 
-**Toegankelijkheid:**
+**Opgelost in de derde ronde:** de 3D-zaal tekent alleen nog als er iets verandert (bij stilstand 0 keer per seconde), grafisch geheugen wordt vrijgegeven bij een levelwissel, lettertypen staan lokaal in `fonts/` (niets meer naar Google Fonts) en `node scripts/check.js` controleert parser, vluchtsimulatie en levels in een kwart seconde.
 
-- De suggestielijst is geen volledig combobox-patroon (het aantal wordt wel voorgelezen).
+**Bewust niet gedaan:**
 
-**Performance (zwakke laptops):**
+- `defer` op de scripts: ze staan al onderaan de pagina, dus de pagina wordt niet later getoond. Levert niets op.
+- De suggestielijst als volledig combobox-patroon: een `<textarea>` met `role="combobox"` wordt door schermlezers niet meer als tekst met meerdere regels voorgelezen. Kan pas goed met een echte code-editor (bijvoorbeeld CodeMirror).
 
-- De 3D-zaal tekent altijd 60 keer per seconde, ook als er niets beweegt.
-- Grafisch geheugen lekt bij het wisselen van level (geen `dispose()`).
-- Blockly en Three.js blokkeren het laden van de pagina (geen `defer`).
+**Onderhoud (nog open, eerst afwegen):**
 
-**Onderhoud:**
+- Commando's staan op ongeveer 7 plekken (parser, blokken, Python-export, nep-djitellopy, bibliotheek, vluchtsimulatie, levels). Eén commandotabel in `commands.js` maakt dat er ongeveer 4. Pas de moeite waard als er nieuwe commando's bijkomen.
+- Spelregels zoals 80 cm opstijghoogte, minimaal 20 cm hoogte en flippen boven 50% staan dubbel, in `flight.js` en in `python.js`. Het zijn 5 getallen die niet veranderen; `scripts/check.js` dekt alleen de JavaScript-kant.
 
-- Commando's staan op ongeveer 7 plekken. Eén commandotabel in `commands.js` maakt dat er ongeveer 4.
-- Spelregels zoals 80 cm opstijghoogte, minimaal 20 cm hoogte en flippen boven 50% staan dubbel, in `flight.js` en in `python.js`.
-- Een klein Node-testscript (`scripts/check.js`) voor `commands.js`, `flight.js` en de levels, zonder build-stap.
-
-**Privacy:** Google Fonts stuurt IP-adressen van studenten naar Google. Zelf hosten lost dat op.
+**Privacy (nog open):** Three.js, Blockly en Pyodide komen van cdnjs, unpkg en jsDelivr. Die zien dus nog steeds de IP-adressen van studenten. Zelf hosten kan, maar Pyodide is tientallen MB's. Alternatief: alles op de schoolserver of een USB-stick zetten.
 
 ## Kleinere ideeën
 

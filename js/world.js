@@ -37,7 +37,9 @@ function createWorld(fig){
  /* level-objecten */
  const lvl=new THREE.Group();scene.add(lvl);let ringMeshes=[];
  function build(level,tables){
-  while(lvl.children.length)lvl.remove(lvl.children[0]);
+  /* oude objecten opruimen, anders loopt het grafisch geheugen vol bij elk levelwissel */
+  lvl.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}});
+  lvl.clear();
   ringMeshes=level.rings.map(r=>{
    const m=new THREE.Mesh(new THREE.TorusGeometry(0.4,0.035,12,48),L(0xff6b1a));m.position.copy(W(r.x,r.y,r.h));m.rotation.y=-r.d*Math.PI/180;lvl.add(m);
    const ph=r.h/100-0.43,pole=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,ph,8),L(0x5a606c));pole.position.copy(W(r.x,r.y,ph*50));lvl.add(pole);
@@ -91,12 +93,18 @@ function createWorld(fig){
  /* Safari stuurt knijpen als gesture-events. */
  let g0=0;fig.addEventListener('gesturestart',e=>{e.preventDefault();g0=radT;});
  fig.addEventListener('gesturechange',e=>{e.preventDefault();radT=g0;zoom(1/e.scale);});
- new ResizeObserver(()=>{const w=fig.clientWidth,h=fig.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}).observe(fig);
+ new ResizeObserver(()=>{const w=fig.clientWidth,h=fig.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true;}).observe(fig);
 
  /* Tekent één frame. S = Flight.S, rings = Flight.rings, ground = hoogte onder de drone (m),
     view = 'hall' (zaal), 'follow' (volgt drone) of 'fpv' (vanuit de drone). */
- let fov=50;
+ let fov=50,dirty=true,lastKey='';
  function render(S,rings,ground,view,dt){
+  /* Alleen tekenen als er iets verandert: scheelt veel op zwakke laptops als de drone stilstaat.
+     Vliegen = rotors draaien = altijd tekenen. */
+  want.set(...(view==='follow'?[S.x,S.y,S.z]:[0,1,0]));
+  const key=[S.x,S.y,S.z,S.yaw,S.spin,!!S.flip,view,th,ph,rings.map(r=>r.passed).join()].join();
+  if(!dirty&&!S.flying&&key===lastKey&&Math.abs(radT-rad)<1e-3&&tgt.distanceToSquared(want)<1e-6)return;
+  dirty=false;lastKey=key;
   addTrail(S);
   ringMeshes.forEach((m,i)=>m.material.color.setHex(rings[i]?.passed?0x1f9d55:0xff6b1a));
   body.rotation.set(0,0,0);
@@ -114,7 +122,7 @@ function createWorld(fig){
    cam.position.set(p.x+fx*0.15,p.y,p.z+fz*0.15);cam.lookAt(p.x+fx*2,p.y-0.25,p.z+fz*2);}
   else{
    rad+=(radT-rad)*Math.min(1,dt*12);
-   want.set(...(view==='follow'?[S.x,S.y,S.z]:[0,1,0]));tgt.lerp(want,0.08);
+   tgt.lerp(want,0.08);
    cam.position.set(tgt.x+rad*Math.sin(ph)*Math.sin(th),tgt.y+rad*Math.cos(ph),tgt.z+rad*Math.sin(ph)*Math.cos(th));cam.lookAt(tgt);}
   renderer.render(scene,cam);}
 
@@ -122,6 +130,6 @@ function createWorld(fig){
   zoom,
   orbit:d=>{th+=d;},
   /* Bouwt de objecten van een level opnieuw op en wist het vliegspoor. */
-  reset(level,tables){build(level,tables);tn=0;tg.setDrawRange(0,0);},
+  reset(level,tables){build(level,tables);tn=0;tg.setDrawRange(0,0);dirty=true;},
   render};
 }

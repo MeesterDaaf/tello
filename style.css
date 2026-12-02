@@ -3,6 +3,38 @@ IDEA: een gymzaal waar je een geprogrammeerde Tello laat vliegen, met een scoreb
 PICTURE: 3D-zaal met esdoornvloer, ringen, platforms en de drone met vliegspoor
 COLOUR and TYPE: zaalblauw, esdoorn, oranje accent; Barlow Condensed + Barlow
 LAYOUT: zaal, scorebord en opdracht links, programmeren rechts; gestapeld op smal scherm */
+
+/* Lettertypen staan in fonts/ (SIL Open Font License, zie fonts/OFL.txt): geen IP-adressen van studenten naar Google. */
+@font-face {
+    font-family: "Barlow";
+    font-weight: 400;
+    font-display: swap;
+    src: url(fonts/barlow-400.woff2) format("woff2");
+}
+@font-face {
+    font-family: "Barlow";
+    font-weight: 500;
+    font-display: swap;
+    src: url(fonts/barlow-500.woff2) format("woff2");
+}
+@font-face {
+    font-family: "Barlow";
+    font-weight: 600;
+    font-display: swap;
+    src: url(fonts/barlow-600.woff2) format("woff2");
+}
+@font-face {
+    font-family: "Barlow Condensed";
+    font-weight: 600;
+    font-display: swap;
+    src: url(fonts/barlow-condensed-600.woff2) format("woff2");
+}
+@font-face {
+    font-family: "Barlow Condensed";
+    font-weight: 700;
+    font-display: swap;
+    src: url(fonts/barlow-condensed-700.woff2) format("woff2");
+}
 :root {
     color-scheme: light dark;
     --bg: light-dark(#eef2f9, #0b1120);
