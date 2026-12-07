@@ -1,7 +1,7 @@
 /* App: koppelt de pagina aan levels, editors, Python, simulatie (Flight) en 3D-zaal (World). */
 {
 const S=Flight.S,ctl=Flight.ctl;
-const levelSel=$('#level'),logEl=$('#log'),checksEl=$('#checks'),code=$('#code');
+const routeEl=$('#route'),logEl=$('#log'),checksEl=$('#checks'),code=$('#code');
 const world=createWorld($('#scene'));
 const pyStatus=t=>{$('#pystat').textContent=t;};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -31,14 +31,30 @@ $('#view').addEventListener('change',e=>{for(const id of ['#zoomIn','#zoomOut','
 if(!world)say('De 3D-weergave kon niet laden. Controleer je internetverbinding en herlaad de pagina.','bad');
 
 /* ---------- levels ---------- */
+/* Leerlijn-balk: per hoofdstuk een groep knoppen (gehaald, huidig, open of op slot).
+   Een level op slot blijft klikbaar en zegt welk level je eerst moet halen. */
+const LOCK='<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z"/></svg>';
 function fillLevels(){
- levelSel.innerHTML='';
- let grp=null; /* per hoofdstuk een groep in de keuzelijst */
+ routeEl.innerHTML='';let grp=null,ch=-1;
  for(const l of PATH){
-  if(grp?.label!==CHAPTERS[l.ch]){grp=document.createElement('optgroup');grp.label=CHAPTERS[l.ch];levelSel.appendChild(grp);}
-  const o=document.createElement('option'),open=unlocked(l);o.value=l.id;o.disabled=!open;
-  o.textContent=(done.has(l.id)?'✓ ':open?'':'🔒 ')+l.name;grp.appendChild(o);}
- levelSel.value=LV.id;}
+  if(l.ch!==ch){ch=l.ch;grp=document.createElement('div');grp.className='leg';grp.setAttribute('role','group');
+   const h=document.createElement('span');h.className='legname';h.id='leg'+ch;h.textContent=ch?CHAPTERS[ch]:'Zonder opdracht';
+   grp.setAttribute('aria-labelledby',h.id);const row=document.createElement('div');row.className='stops';grp.append(h,row);routeEl.appendChild(grp);}
+  const b=document.createElement('button'),open=unlocked(l),ok=done.has(l.id);
+  b.type='button';b.className='stop'+(ok?' done':'')+(open?'':' locked');b.dataset.id=l.id;b.title=l.name;
+  b.innerHTML=(ok?'✓ ':open?'':LOCK+' ')+(l.ch?l.id:l.name);
+  b.setAttribute('aria-label',l.name+(ok?', gehaald':open?'':', op slot'));
+  if(l===LV)b.setAttribute('aria-current','step');
+  if(!open)b.setAttribute('aria-disabled','true');
+  grp.lastChild.appendChild(b);}
+ routeEl.querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});}
+routeEl.addEventListener('click',e=>{
+ const b=e.target.closest('.stop');if(!b)return;
+ if(ctl.running){say('Stop eerst de missie voordat je een ander level kiest.','bad');return;}
+ const l=PATH.find(x=>x.id===b.dataset.id);
+ /* noem het eerste level dat nog gehaald moet worden, niet alleen het vorige */
+ if(!unlocked(l)){const todo=PATH.find(x=>x.checks.length&&!done.has(x.id));say(`Haal eerst ${todo.name}, dan gaat het volgende level open.`,'bad');return;}
+ choose(l);});
 const pyDefault=()=>typeof LV.py==='function'?LV.py():LV.py;
 const loadPy=()=>{if(LV.py)PyEditor.open('tello-py-'+LV.id,pyDefault);};
 /* Toont alleen de tabbladen die bij dit level horen en opent de eerste. */
@@ -49,11 +65,12 @@ function showModes(){
 function reset(quiet){
  Flight.reset(LV);world?.reset(LV,Flight.tables);
  $('#lvChap').textContent=LV.ch?CHAPTERS[LV.ch]:'';$('#lvTitle').textContent=LV.name;
- $('#goal').textContent=LV.goal;showChecks(null);
+ $('#goal').textContent=LV.goal;showChecks(null);$('#next').hidden=true;
  if(!quiet)say(LV.random?'Nieuwe vlucht: de tafel staat nu ergens anders.':'Klaar voor een nieuwe vlucht.');}
-levelSel.addEventListener('change',()=>{
- LV=PATH.find(l=>l.id===levelSel.value)||PATH[0];store.set('tello-level',LV.id);loadPy();showModes();reset(true);
- logEl.innerHTML='<li class="empty">Nog niets gevlogen.</li>';say('Lees de opdracht en klik op Missie starten.');});
+function choose(l){
+ LV=l;store.set('tello-level',LV.id);fillLevels();loadPy();showModes();reset(true);
+ logEl.innerHTML='<li class="empty">Nog niets gevlogen.</li>';say('Lees de opdracht en klik op Missie starten.');}
+$('#next').addEventListener('click',()=>{const n=PATH[PATH.indexOf(LV)+1];if(n&&!ctl.running)choose(n);});
 
 /* ---------- editors en tabs ---------- */
 const codeLines=lineNumbers(code);
@@ -89,7 +106,7 @@ $('#preset').addEventListener('change',e=>{const v=e.target.value;if(!v)return;s
 const commandText=()=>mode==='blocks'?Blocks.toText():code.value;
 
 /* ---------- missie ---------- */
-function setUI(){$('#run').disabled=ctl.running;$('#stop').disabled=!ctl.running;levelSel.disabled=ctl.running;}
+function setUI(){$('#run').disabled=ctl.running;$('#stop').disabled=!ctl.running;routeEl.classList.toggle('busy',ctl.running);}
 async function getMission(){
  if(mode==='python'){const m=await Python.run(PyEditor.value,Flight.tables,pyStatus);return m.err?m:{...m,text:PyEditor.value};}
  const txt=commandText();
@@ -130,8 +147,9 @@ function finish(m){
  if(S.flying){say('Missie klaar, maar de drone zweeft nog. Eindig met land().','bad');return;}
  if(LV.checks.length&&LV.checks.every(([,f])=>f(res))){
   say(`${LV.name} gehaald!`,'ok');log('Level gehaald!','ok');
-  if(!done.has(LV.id)){done.add(LV.id);store.set('tello-done',[...done].join(','));fillLevels();
-   const next=PATH[PATH.indexOf(LV)+1];if(next)log(`${next.name} is nu open.`,'ok');}}
+  const next=PATH[PATH.indexOf(LV)+1];
+  if(!done.has(LV.id)){done.add(LV.id);store.set('tello-done',[...done].join(','));fillLevels();if(next)log(`${next.name} is nu open.`,'ok');}
+  if(next){const b=$('#next');b.textContent='Volgend level: '+next.name;b.hidden=false;}}
  else if(LV.checks.length)say('Missie klaar, maar nog niet alles in de checklist is groen.','bad');
  else say('Missie voltooid!','ok');}
 $('#run').addEventListener('click',run);

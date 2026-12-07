@@ -108,32 +108,103 @@ h1 {
     opacity: .85
 }
 
-.pick {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 600
-}
-
-#level {
-    min-width: min(300px, 70vw);
-    border-color: transparent
-}
-
 @media(max-width:760px) {
     .tag {
         display: none
     }
+}
 
-    .pick {
-        margin-left: 0;
-        flex: 1 1 100%
-    }
+/* ---------- leerlijn-balk: alle levels zichtbaar, per hoofdstuk ---------- */
+.route {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 28px;
+    padding: 10px max(2vw, 16px) 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line)
+}
 
-    #level {
-        flex: 1
+@media(max-width:760px) {
+    .route {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: thin
     }
+}
+
+.leg {
+    display: grid;
+    gap: 4px;
+    flex: none
+}
+
+.legname {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mute);
+    white-space: nowrap
+}
+
+.stops {
+    display: flex;
+    gap: 6px;
+    position: relative
+}
+
+/* lijn achter de knoppen van één hoofdstuk */
+.stops::before {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 50%;
+    height: 2px;
+    background: var(--line)
+}
+
+.stop {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 36px;
+    min-width: 48px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font: 600 14px Barlow, sans-serif;
+    background: var(--panel);
+    white-space: nowrap
+}
+
+.stop.done {
+    border-color: var(--ok);
+    color: var(--ok);
+    background: color-mix(in srgb, var(--ok) 12%, var(--panel))
+}
+
+.stop.locked {
+    color: var(--mute);
+    border-style: dashed;
+    cursor: not-allowed
+}
+
+.stop[aria-current] {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 28%, transparent)
+}
+
+.route.busy .stop {
+    opacity: .55;
+    cursor: wait
+}
+
+#next {
+    margin-top: 14px;
+    width: 100%
 }
 
 h2 {

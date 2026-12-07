@@ -12,8 +12,8 @@
     <header class="top">
         <h1>Tello-simulator</h1>
         <p class="tag">Programmeer een Tello EDU en laat hem vliegen in de gymzaal.</p>
-        <label class="pick">Level <select id="level"></select></label>
     </header>
+    <nav class="route" id="route" aria-label="Levels"></nav>
     <main class="main">
         <section class="col">
             <div class="stage">
@@ -83,6 +83,7 @@
                 <h2 id="lvTitle">Opdracht</h2>
                 <p class="goal" id="goal"></p>
                 <ul class="checks" id="checks"></ul>
+                <button id="next" class="pri" type="button" hidden></button>
             </div>
             <div class="card" id="edCard">
                 <div class="row">
