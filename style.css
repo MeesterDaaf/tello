@@ -232,13 +232,33 @@ h2 {
         display: contents
     }
 
+    /* de editor staat hier ver onder de zaal: bibliotheek schermvullend openen */
+    #libCard {
+        position: fixed;
+        inset: 0;
+        z-index: 50
+    }
+
     .stage { order: 1 }
     .brief { order: 2 }
     #edCard { order: 3 }
     #logCard { order: 4 }
-    #libCard { order: 5 }
-    #realCard { order: 6 }
-    #lesCard { order: 7 }
+}
+
+/* onder de werkplek: wat je zelden nodig hebt */
+.extra {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 0 max(2vw, 16px) 40px;
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+    align-items: start
+}
+
+#howCard summary {
+    margin: 0;
+    font: 700 20px/1.1 "Barlow Condensed", sans-serif
 }
 
 @media(max-width:480px) {
@@ -263,9 +283,34 @@ h2 {
 
 /* ---------- zaal + scorebord: één geheel ---------- */
 .stage {
+    display: grid;
+    grid-template-rows: auto auto;
     border-radius: 16px;
     overflow: hidden;
     background: var(--board)
+}
+
+/* zaal en bibliotheek-paneel delen dezelfde cel: het paneel ligt over de zaal */
+.fig,
+#libCard {
+    grid-area: 1 / 1
+}
+
+#libCard {
+    z-index: 3;
+    margin: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35)
+}
+
+#libCard .row {
+    margin-bottom: 8px
+}
+
+#libClose {
+    min-width: 44px
 }
 
 .fig {
@@ -695,7 +740,8 @@ pre {
 }
 
 .lib {
-    max-height: 380px;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: auto;
     margin-top: 6px;
     border-top: 1px solid var(--line)
@@ -752,14 +798,23 @@ pre {
 
 #libq {
     font: 15px Barlow, sans-serif;
-    min-height: 40px;
+    min-height: 44px;
     border: 1px solid var(--line);
     border-radius: 10px;
-    padding: 6px 10px;
+    padding: 6px 12px;
     background: var(--soft);
     color: var(--ink);
-    flex: 1 1 180px;
-    max-width: 260px
+    width: 100%
+}
+
+#libq:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px
+}
+
+#libBtn[aria-expanded=true] {
+    border-color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 12%, var(--panel))
 }
 
 details summary {
@@ -940,4 +995,66 @@ details summary {
 
 #lesLink {
     max-width: none
+}
+
+/* Werkplek past precies in het venster (hoogte min kop + leerlijn, via --bars uit app.js).
+   Pas vanaf 760 px hoogte: lager past opdracht + editor + startknop niet leesbaar, dan scrolt de pagina gewoon. */
+@media(min-width:961px) and (min-height:760px) {
+    .main {
+        height: calc(100dvh - var(--bars, 130px));
+        padding-bottom: 16px;
+        grid-template-rows: minmax(0, 1fr);
+        align-items: stretch
+    }
+
+    .main>.col {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: auto
+    }
+
+    .stage {
+        flex: 1 1 auto;
+        min-height: 260px;
+        grid-template-rows: minmax(0, 1fr) auto
+    }
+
+    .fig {
+        height: auto
+    }
+
+    #logCard {
+        flex: none
+    }
+
+    #log {
+        max-height: 104px
+    }
+
+    .brief {
+        flex: none
+    }
+
+    #edCard {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column
+    }
+
+    .ed {
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 220px
+    }
+}
+
+/* werkbalk van de editor: tabbladen en Bibliotheek links, de rest rechts */
+#edCard>.row {
+    justify-content: flex-start
+}
+
+#starter {
+    margin-left: auto
 }

@@ -28,7 +28,10 @@ function chain(conn,nodes){
   conn.connect(b.previousConnection);
   if(n.op==='repeat')chain(b.getInput('DO').connection,n.body);
   conn=b.nextConnection;}}
-function build(tree){ws.clear();const st=nb('tello_start');st.moveBy(30,30);chain(st.nextConnection,tree);}
+function build(tree){ws.clear();const st=nb('tello_start');st.moveBy(30,30);chain(st.nextConnection,tree);home();}
+/* Scrolt zo dat het programma linksboven in beeld staat, naast de blokkenlijst.
+   Alleen zinvol als de editor zichtbaar is (verborgen heeft het werkvlak geen maten). */
+function home(){const bb=ws.getBlocksBoundingBox();ws.scroll(20-bb.left*ws.scale,16-bb.top*ws.scale);}
 function toText(){
  lines={};
  const st=ws.getTopBlocks(false).find(b=>b.type==='tello_start');if(!st)return'';
@@ -45,5 +48,5 @@ function toText(){
 /* Licht het blok op dat bij regel `line` van toText() hoort; null wist de markering. */
 const highlight=line=>ws.highlightBlock(line==null?null:lines[line]||null);
 const resize=()=>Blockly.svgResize(ws);
-return{build,toText,highlight,resize};
+return{build,toText,highlight,resize,home};
 })();

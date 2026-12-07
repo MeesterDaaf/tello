@@ -31,6 +31,15 @@
                         </select></label>
                 </div>
             </div>
+            <aside class="card" id="libCard" aria-labelledby="libTitle" hidden>
+                <div class="row">
+                    <h2 id="libTitle">Tello-bibliotheek</h2>
+                    <button type="button" id="libClose" aria-label="Bibliotheek sluiten">✕</button>
+                </div>
+                <input id="libq" type="search" placeholder="Zoek een methode…" aria-label="Zoek in de bibliotheek">
+                <p class="small">Klik op een methode om hem op de plek van je cursor in je code te zetten.</p>
+                <div class="lib" id="lib"></div>
+            </aside>
             <div class="tele" aria-label="Scorebord">
                 <div class="tile"><span>Hoogte</span><b id="tH">0 cm</b></div>
                 <div class="tile"><span>Batterij</span><b id="tB">100%</b>
@@ -47,34 +56,6 @@
                 <ol id="log" role="log" aria-label="Missielog">
                     <li class="empty">Nog niets gevlogen.</li>
                 </ol>
-                <p class="small">Sleep in de zaal om rond te kijken; zoom met scrollen, knijpen of de knoppen + en −. Kies bij Camera "Vanuit de drone" om te zien wat de drone ziet. Je start op platform H en
-                    kijkt naar voren: x is rechts, y is vooruit, in cm.</p>
-            </div>
-            <div class="card" id="realCard">
-                <div class="row">
-                    <h2>Naar je echte Tello</h2><button id="py">Kopieer als Python</button>
-                </div>
-                <p class="small" style="margin-top:0">Python-code uit de simulator werkt ongewijzigd met de echte drone
-                    (<code>pip install djitellopy</code>). Code en blokken worden eerst omgezet naar Python.</p>
-                <label class="ip">IP van mijn drone
-                    <input id="droneIp" inputmode="decimal" autocomplete="off" spellcheck="false"
-                        placeholder="bijv. 192.168.50.103" aria-describedby="ipHelp">
-                </label>
-                <p class="small" id="ipHelp">Staat op de sticker van je drone. Bij het kopiëren komt het in
-                    <code>Tello("…")</code>. Laat het leeg als je laptop direct met de wifi van de drone verbonden is.</p>
-                <pre id="pyout" hidden></pre>
-            </div>
-            <div class="card" id="lesCard" hidden>
-                <h2>Lespakket maken (docent)</h2>
-                <p class="small">Vink de levels aan die je klas mag doen. Studenten met de link zien alleen die levels
-                    (plus Vrij oefenen), in de volgorde van de leerlijn, en spelen ze één voor één vrij.</p>
-                <div id="lesPick"></div>
-                <label class="ip">Link voor de klas
-                    <input id="lesLink" readonly>
-                </label>
-                <div class="btns"><button id="lesCopy" type="button">Kopieer link</button></div>
-                <p class="small">De link verwijst naar de plek waar je de simulator nu opent. Zet de simulator dus eerst
-                    op een plek waar ook studenten bij kunnen, zoals de schoolserver.</p>
             </div>
         </section>
         <section class="col">
@@ -98,6 +79,7 @@
                         <option value="flips">Flipshow</option>
                         <option value="empty">Lege missie</option>
                     </select>
+                    <button id="libBtn" type="button" aria-expanded="false" aria-controls="libCard">Bibliotheek</button>
                     <button id="starter">Starterscode terugzetten</button>
                     <button id="solution" hidden>Oplossing (docent)</button>
                 </div>
@@ -113,35 +95,56 @@
                         land</button><button id="reset">Opnieuw beginnen</button></div>
                 <div class="btns" id="convRow" hidden><button id="conv">Toon als code</button></div>
                 <p class="small status"><span>Nu: <span id="now">–</span></span><span id="pystat"></span></p>
-                <details>
-                    <summary>Hoe werkt het?</summary>
-                    <p class="small"><b>Python:</b> schrijf echte djitellopy-code, precies zoals voor de echte drone. Je
-                        code wordt eerst helemaal uitgevoerd, daarna vliegt de drone de commando's na.
-                        <code>print()</code> verschijnt in de missielog op het moment dat die regel aan de beurt is.
-                        Sensoren als <code>get_distance_tof()</code> en <code>get_height()</code> geven de waarde op dat
-                        moment van de vlucht.</p>
-                    <p class="small"><b>Code:</b> één commando per regel: <code>takeoff</code>, <code>land</code>,
-                        <code>forward/back/left/right/up/down 20–500</code>, <code>cw/ccw 1–360</code>,
-                        <code>flip f/b/l/r</code>, <code>wait</code> seconden, <code>repeat 4</code> … <code>end</code>.
-                    </p>
-                    <p class="small"><b>Blokken:</b> klik blokken vast onder <b>bij start</b>. Weggooien: sleep een blok
-                        terug naar de lijst.</p>
-                    <p class="small">Net als de echte Tello: bewegingen 20–500 cm in hele getallen, flippen alleen boven
-                        50% batterij, en tegen een muur, het plafond of een tafel vliegen is een crash.</p>
-                </details>
-            </div>
-            <div class="card" id="libCard">
-                <div class="row" style="margin-bottom:4px">
-                    <h2>Tello-bibliotheek</h2><input id="libq" type="search" placeholder="Zoek een methode…"
-                        aria-label="Zoek in de bibliotheek">
-                </div>
-                <p class="small" style="margin-top:0">Alle methodes van het <code>tello</code>-object. Klik erop om de
-                    regel op de plek van je cursor in je code te zetten; het getal staat dan al geselecteerd zodat je
-                    het meteen kunt aanpassen.</p>
-                <div class="lib" id="lib"></div>
             </div>
         </section>
     </main>
+    <section class="extra">
+            <div class="card" id="realCard">
+                <div class="row">
+                    <h2>Naar je echte Tello</h2><button id="py">Kopieer als Python</button>
+                </div>
+                <p class="small" style="margin-top:0">Python-code uit de simulator werkt ongewijzigd met de echte drone
+                    (<code>pip install djitellopy</code>). Code en blokken worden eerst omgezet naar Python.</p>
+                <label class="ip">IP van mijn drone
+                    <input id="droneIp" inputmode="decimal" autocomplete="off" spellcheck="false"
+                        placeholder="bijv. 192.168.50.103" aria-describedby="ipHelp">
+                </label>
+                <p class="small" id="ipHelp">Staat op de sticker van je drone. Bij het kopiëren komt het in
+                    <code>Tello("…")</code>. Laat het leeg als je laptop direct met de wifi van de drone verbonden is.</p>
+                <pre id="pyout" hidden></pre>
+            </div>
+            <details class="card" id="howCard">
+                <summary>Hoe werkt het?</summary>
+                <p class="small"><b>Zaal:</b> Sleep in de zaal om rond te kijken; zoom met scrollen, knijpen of de knoppen + en −. Kies bij Camera "Vanuit de drone" om te zien wat de drone ziet. Je start op platform H en
+                kijkt naar voren: x is rechts, y is vooruit, in cm.</p>
+
+                <p class="small"><b>Python:</b> schrijf echte djitellopy-code, precies zoals voor de echte drone. Je
+                    code wordt eerst helemaal uitgevoerd, daarna vliegt de drone de commando's na.
+                    <code>print()</code> verschijnt in de missielog op het moment dat die regel aan de beurt is.
+                    Sensoren als <code>get_distance_tof()</code> en <code>get_height()</code> geven de waarde op dat
+                    moment van de vlucht.</p>
+                <p class="small"><b>Code:</b> één commando per regel: <code>takeoff</code>, <code>land</code>,
+                    <code>forward/back/left/right/up/down 20–500</code>, <code>cw/ccw 1–360</code>,
+                    <code>flip f/b/l/r</code>, <code>wait</code> seconden, <code>repeat 4</code> … <code>end</code>.
+                </p>
+                <p class="small"><b>Blokken:</b> klik blokken vast onder <b>bij start</b>. Weggooien: sleep een blok
+                    terug naar de lijst.</p>
+                <p class="small">Net als de echte Tello: bewegingen 20–500 cm in hele getallen, flippen alleen boven
+                    50% batterij, en tegen een muur, het plafond of een tafel vliegen is een crash.</p>
+            </details>
+            <div class="card" id="lesCard" hidden>
+                <h2>Lespakket maken (docent)</h2>
+                <p class="small">Vink de levels aan die je klas mag doen. Studenten met de link zien alleen die levels
+                    (plus Vrij oefenen), in de volgorde van de leerlijn, en spelen ze één voor één vrij.</p>
+                <div id="lesPick"></div>
+                <label class="ip">Link voor de klas
+                    <input id="lesLink" readonly>
+                </label>
+                <div class="btns"><button id="lesCopy" type="button">Kopieer link</button></div>
+                <p class="small">De link verwijst naar de plek waar je de simulator nu opent. Zet de simulator dus eerst
+                    op een plek waar ook studenten bij kunnen, zoals de schoolserver.</p>
+            </div>
+    </section>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://unpkg.com/blockly@10.4.3/blockly.min.js"></script>
     <script src="https://unpkg.com/blockly@10.4.3/msg/nl.js"></script>

@@ -30,6 +30,9 @@ $('#orbL').addEventListener('click',()=>world?.orbit(-0.4));$('#orbR').addEventL
 $('#view').addEventListener('change',e=>{for(const id of ['#zoomIn','#zoomOut','#orbL','#orbR'])$(id).hidden=e.target.value==='fpv';});
 if(!world)say('De 3D-weergave kon niet laden. Controleer je internetverbinding en herlaad de pagina.','bad');
 
+/* hoogte van kopbalk + leerlijn, zodat de werkplek precies in het venster past (zie style.css) */
+new ResizeObserver(()=>document.documentElement.style.setProperty('--bars',$('.top').offsetHeight+routeEl.offsetHeight+'px')).observe(routeEl);
+
 /* ---------- levels ---------- */
 /* Leerlijn-balk: per hoofdstuk een groep knoppen (gehaald, huidig, open of op slot).
    Een level op slot blijft klikbaar en zegt welk level je eerst moet halen. */
@@ -81,15 +84,23 @@ $('#starter').addEventListener('click',()=>{PyEditor.set(pyDefault());say('Start
 $('#solution').addEventListener('click',()=>{PyEditor.set(SOLUTIONS[LV.id]);say('Oplossing geladen. Druk op Start om hem te laten vliegen.');});
 $('#libq').addEventListener('input',e=>Library.render($('#lib'),e.target.value,PyEditor.insert));
 Library.render($('#lib'),'',PyEditor.insert);
+/* Bibliotheek: paneel over de zaal. Open tijdens het programmeren, dicht bij het vliegen. */
+const libCard=$('#libCard'),libBtn=$('#libBtn');
+function showLib(open,focusBack){
+ libCard.hidden=!open;libBtn.setAttribute('aria-expanded',open);
+ if(open)$('#libq').focus();else if(focusBack)libBtn.focus();}
+libBtn.addEventListener('click',()=>showLib(libCard.hidden));
+$('#libClose').addEventListener('click',()=>showLib(false,true));
+libCard.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();showLib(false,true);}});
 PyEditor.setCompletions(Library.methods());
 const TABS=[[$('#tabP'),'python'],[$('#tabC'),'code'],[$('#tabB'),'blocks']];
 function setMode(m){
  if(!modesOf(LV).includes(m))return;mode=m;
  for(const[t,v]of TABS){const on=v===m;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;}
  $('#edP').hidden=m!=='python';$('#edC').hidden=m!=='code';$('#edB').hidden=m!=='blocks';
- $('#preset').hidden=m==='python';$('#libCard').hidden=$('#pyHint').hidden=m!=='python';$('#starter').hidden=m!=='python';$('#solution').hidden=!(m==='python'&&typeof SOLUTIONS!=='undefined'&&SOLUTIONS[LV.id]);$('#convRow').hidden=m==='python';
+ $('#preset').hidden=m==='python';libBtn.hidden=$('#pyHint').hidden=m!=='python';if(m!=='python')showLib(false);$('#starter').hidden=m!=='python';$('#solution').hidden=!(m==='python'&&typeof SOLUTIONS!=='undefined'&&SOLUTIONS[LV.id]);$('#convRow').hidden=m==='python';
  $('#conv').textContent=m==='blocks'?'Toon als code':'Maak blokken van deze code';
- if(m==='blocks')Blocks.resize();
+ if(m==='blocks'){Blocks.resize();Blocks.home();}
  $('#pystat').hidden=m!=='python';
  if(m==='python')Python.load(pyStatus);}
 for(const[t,v]of TABS)t.addEventListener('click',()=>setMode(v));
@@ -114,6 +125,7 @@ async function getMission(){
  const p=Commands.parse(txt);if(p.err)return{err:p.err};
  return{cmds:p.cmds,text:txt};}
 async function run(){
+ showLib(false); /* je wilt de vlucht zien */
  if(ctl.running||Flight.busy)return;
  if(S.crashed||S.tookoff)reset(true);
  ctl.running=true;ctl.stopReq=false;setUI();logEl.innerHTML='';showChecks(null);
