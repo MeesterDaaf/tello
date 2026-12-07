@@ -27,6 +27,19 @@ Dit gaat verloren bij een andere computer of als de browser gewist wordt. De doc
 2. **Gedeelde opslag met een klascode:** de simulator stuurt de voortgang naar een kleine database. De docent ziet een overzichtspagina per klas.
 3. **Koppelen aan de ELO of school-login:** het meeste werk, en vereist afspraken met de ICT-afdeling.
 
+## Leerlijn
+
+Hoofdstukken 1–4 zijn af (1a t/m 4c), met een lespakket-paneel in docentmodus dat een `?les=...`-link maakt.
+
+**Nog te bouwen:**
+
+- **5. Beslissen:** 5a batterijcheck voor een flip (`if/else`), 5b hoogte aanpassen aan de ring. 5c (tafel zoeken) bestaat al.
+- **6. Lijsten:** 6a route als lijst afstanden (`for x in lijst`), 6b route als lijst van `("forward", 100)`. 6c (waypoints met `math`) bestaat al, als uitdaging.
+- **7. Objecten:** 7a `class Piloot` met één methode, 7b klasse die zijn positie onthoudt. 7c (veilige controller) bestaat al.
+- Eerst een les draaien met hoofdstuk 1–4 en bijsturen op wat studenten lastig vinden.
+
+**Let op:** de level-id's zijn veranderd (`l1` werd `1a`, enzovoort). Voortgang en code die studenten onder de oude id's hadden, wordt niet overgenomen.
+
 ## Uit de code-review van 2 december 2026 (nog open)
 
 Al opgelost: tabblad bevriest bij geneste repeats, knoppen die vast bleven staan, Stop tijdens `wait`, Python opnieuw laden na een mislukte poging, checks die op commentaar afgingen, Python-lussen met `except Exception`, contrast van knop, focusring en statuskleuren. In de tweede ronde: `is_flying`, `stop()`, `query_battery()` en `get_current_state()`; `time.sleep` telt niet meer mee voor de grens; de drone springt niet meer na een tabwissel; "Opnieuw beginnen" werkt in één klik tijdens een missie; Esc+Tab verlaat de editor; tabbladen met pijltjestoetsen en ARIA; missielog met `role="log"`; aantal suggesties wordt voorgelezen; knoppen om de camera te draaien.

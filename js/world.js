@@ -5,17 +5,20 @@ function createWorld(fig){
  const renderer=new THREE.WebGLRenderer({antialias:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
  fig.appendChild(renderer.domElement);
- const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc3e8);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x1d2a44); /* donker plafond, zodat de zaal oplicht */
  const cam=new THREE.PerspectiveCamera(50,1,0.05,100);
- scene.add(new THREE.HemisphereLight(0xffffff,0x8a6a40,0.95));
- const sun=new THREE.DirectionalLight(0xffffff,0.6);sun.position.set(3,8,5);scene.add(sun);
+ scene.add(new THREE.HemisphereLight(0xf4f7ff,0x6b5636,0.72));
+ const sun=new THREE.DirectionalLight(0xfff4e0,0.55);sun.position.set(3,8,5);scene.add(sun);
  const L=c=>new THREE.MeshLambertMaterial({color:c});
  const W=(x,y,h)=>new THREE.Vector3(x/100,h/100,2-y/100); /* level-cm -> zaal-m */
 
  /* vloer */
  const fc=document.createElement('canvas');fc.width=fc.height=1024;const g=fc.getContext('2d');
- for(let i=0;i<32;i++){g.fillStyle=i%2?'#e5bd86':'#ecc893';g.fillRect(0,i*32,1024,32);}
- g.strokeStyle='rgba(110,70,20,.2)';g.lineWidth=2;
+ /* esdoorn: planken in twee tinten met donkere naden */
+ for(let i=0;i<64;i++){g.fillStyle=['#dcb07a','#e3bb86','#d7a971'][i%3];g.fillRect(0,i*16,1024,16);
+  g.fillStyle='rgba(90,55,15,.18)';for(let x=(i*137)%180;x<1024;x+=180+(i*53)%90)g.fillRect(x,i*16,2,16);}
+ g.fillStyle='rgba(90,55,15,.22)';for(let i=0;i<64;i++)g.fillRect(0,i*16,1024,1);
+ g.strokeStyle='rgba(110,70,20,.12)';g.lineWidth=2;
  for(let i=0;i<=10;i++){const p=i*102.4;g.beginPath();g.moveTo(p,0);g.lineTo(p,1024);g.moveTo(0,p);g.lineTo(1024,p);g.stroke();}
  g.strokeStyle='#1747a6';g.lineWidth=7;g.strokeRect(40,40,944,944);
  g.beginPath();g.moveTo(40,512);g.lineTo(984,512);g.stroke();g.beginPath();g.arc(512,512,110,0,Math.PI*2);g.stroke();
@@ -23,8 +26,15 @@ function createWorld(fig){
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(fc)}));
  floor.rotation.x=-Math.PI/2;scene.add(floor);
  /* muren */
- const wc=document.createElement('canvas');wc.width=16;wc.height=256;const wg=wc.getContext('2d');
- wg.fillStyle='#e8eef7';wg.fillRect(0,0,16,256);wg.fillStyle='#1747a6';wg.fillRect(0,180,16,76);wg.fillStyle='#ff6b1a';wg.fillRect(0,172,16,8);
+ /* muren: hoge ramen, lichte wand, blauwe valmatten met naden en een oranje lijn */
+ const wc=document.createElement('canvas');wc.width=512;wc.height=256;const wg=wc.getContext('2d');
+ wg.fillStyle='#f1f3f6';wg.fillRect(0,0,512,256);
+ for(let x=20;x<512;x+=102){wg.fillStyle='#c4cfdf';wg.fillRect(x,16,82,34);
+  const sky=wg.createLinearGradient(0,18,0,48);sky.addColorStop(0,'#bcd6f5');sky.addColorStop(1,'#eaf3ff');
+  wg.fillStyle=sky;for(const dx of[2,42])wg.fillRect(x+dx,18,38,30);}
+ wg.fillStyle='#1747a6';wg.fillRect(0,180,512,76);
+ wg.fillStyle='rgba(0,0,0,.18)';for(let x=0;x<512;x+=64)wg.fillRect(x,180,2,76);
+ wg.fillStyle='#ff6b1a';wg.fillRect(0,172,512,8);
  const wm=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(wc)});
  [[0,-5,0],[-5,0,Math.PI/2],[5,0,-Math.PI/2],[0,5,Math.PI]].forEach(([x,z,r])=>{const w=new THREE.Mesh(new THREE.PlaneGeometry(10,4),wm);w.position.set(x,2,z);w.rotation.y=r;scene.add(w);});
  /* platforms */

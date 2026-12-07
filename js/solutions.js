@@ -1,7 +1,7 @@
 /* Voorbeeldoplossingen per level (Python), voor de docent. Wordt alleen geladen in docentmodus
    (Tello-simulator.html?docent). Elke oplossing haalt alle checks van zijn level. */
 const SOLUTIONS={
-l1:`from djitellopy import Tello
+'1a':`from djitellopy import Tello
 
 tello = Tello()
 tello.connect()
@@ -10,7 +10,127 @@ tello.takeoff()
 tello.move_forward(250)
 tello.land()
 `,
-l2:`from djitellopy import Tello
+'1b':`from djitellopy import Tello
+
+tello = Tello()
+tello.connect()
+tello.takeoff()
+
+tello.move_forward(200)
+tello.rotate_clockwise(180)
+tello.move_forward(200)
+
+tello.land()
+`,
+'1c':`from djitellopy import Tello
+
+tello = Tello()
+tello.connect()
+tello.takeoff()
+
+tello.move_up(70)          # 80 + 70 = 150 cm
+tello.move_forward(300)
+
+tello.land()
+`,
+'2a':`from djitellopy import Tello
+
+tello = Tello()
+tello.connect()
+afstand = 80
+
+tello.takeoff()
+
+tello.move_forward(afstand)
+tello.move_forward(afstand)
+tello.move_forward(afstand)
+
+tello.land()
+`,
+'2b':`from djitellopy import Tello
+
+tello = Tello()
+tello.connect()
+lengte = 200
+breedte = 100
+
+tello.takeoff()
+
+tello.move_forward(lengte)
+tello.rotate_clockwise(90)
+tello.move_forward(breedte)
+tello.rotate_clockwise(90)
+tello.move_forward(lengte)
+tello.rotate_clockwise(90)
+tello.move_forward(breedte)
+tello.rotate_clockwise(90)
+
+tello.land()
+`,
+'3c':`from djitellopy import Tello
+
+tello = Tello()
+tello.connect()
+tello.takeoff()
+
+for i in range(4):
+    tello.move_forward(80)
+    tello.move_up(30)
+
+tello.land()
+`,
+'3d':`from djitellopy import Tello
+
+tello = Tello()
+tello.connect()
+tello.takeoff()
+
+for i in range(1, 5):
+    print("Ronde", i)
+    tello.move_forward(80 * i)
+    tello.rotate_clockwise(90)
+
+tello.land()
+`,
+'4a':`from djitellopy import Tello
+
+
+def vierkant():
+    for i in range(4):
+        tello.move_forward(100)
+        tello.rotate_clockwise(90)
+
+
+tello = Tello()
+tello.connect()
+tello.takeoff()
+
+vierkant()
+tello.move_forward(200)
+vierkant()
+
+tello.land()
+`,
+'4b':`from djitellopy import Tello
+
+
+def vierkant(zijde):
+    for i in range(4):
+        tello.move_forward(zijde)
+        tello.rotate_clockwise(90)
+
+
+tello = Tello()
+tello.connect()
+tello.takeoff()
+
+vierkant(100)
+tello.move_up(50)
+vierkant(200)
+
+tello.land()
+`,
+'3a':`from djitellopy import Tello
 
 tello = Tello()
 tello.connect()
@@ -27,7 +147,7 @@ tello.rotate_clockwise(90)
 
 tello.land()
 `,
-l2l:`from djitellopy import Tello
+'3b':`from djitellopy import Tello
 
 tello = Tello()
 tello.connect()
@@ -37,7 +157,7 @@ for i in range(4):
     tello.rotate_clockwise(90)
 tello.land()
 `,
-l3:`from djitellopy import Tello
+'4c':`from djitellopy import Tello
 
 
 def veelhoek(tello, n, zijde):
@@ -52,7 +172,7 @@ tello.takeoff()
 veelhoek(tello, 6, 120)
 tello.land()
 `,
-l4:`import math
+'6c':`import math
 from djitellopy import Tello
 
 route = [(0, 0), (100, 180), (280, 120), (250, -120), (0, -100)]
@@ -79,7 +199,7 @@ for i in range(1, len(route)):
 
 tello.land()
 `,
-l5:`from djitellopy import Tello
+'5c':`from djitellopy import Tello
 
 tello = Tello()
 tello.connect()
@@ -93,7 +213,7 @@ tello.move_forward(20)     # nog een stukje verder, zodat je niet op de rand lan
 print("Boven de tafel:", tello.get_distance_tof(), "cm")
 tello.land()
 `,
-l6:`import math
+'7c':`import math
 from djitellopy import Tello
 
 route = [(0, 0), (-200, 150), (-150, 350), (100, 300), (0, 100)]

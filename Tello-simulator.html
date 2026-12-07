@@ -9,15 +9,14 @@
 </head>
 
 <body>
-    <header class="band top">
-        <div class="in">
-            <h1>Tello-simulator</h1>
-            <p>Programmeer een virtuele Tello EDU in een gymzaal van 10 bij 10 meter. Kies een level, schrijf je missie
-                in Python, code of blokken, en de checklist laat zien of je de opdracht gehaald hebt.</p>
-        </div>
+    <header class="top">
+        <h1>Tello-simulator</h1>
+        <p class="tag">Programmeer een Tello EDU en laat hem vliegen in de gymzaal.</p>
+        <label class="pick">Level <select id="level"></select></label>
     </header>
-    <main class="band main">
+    <main class="main">
         <section class="col">
+            <div class="stage">
             <div class="fig" id="scene">
                 <div class="hud" id="msg" role="status">Kies een level en klik op Missie starten.</div>
                 <div class="follow">
@@ -25,14 +24,14 @@
                     <button type="button" id="orbR" aria-label="Camera naar rechts draaien">⟳</button>
                     <button type="button" id="zoomIn" aria-label="Inzoomen">+</button>
                     <button type="button" id="zoomOut" aria-label="Uitzoomen">−</button>
-                    <label>Camera <select id="view">
+                    <label><span class="camlbl">Camera</span> <select id="view">
                             <option value="hall">Zaal</option>
                             <option value="follow">Volgt drone</option>
                             <option value="fpv">Vanuit de drone</option>
                         </select></label>
                 </div>
             </div>
-            <div class="tele">
+            <div class="tele" aria-label="Scorebord">
                 <div class="tile"><span>Hoogte</span><b id="tH">0 cm</b></div>
                 <div class="tile"><span>Batterij</span><b id="tB">100%</b>
                     <div class="bar"><i id="tBb"></i></div>
@@ -42,14 +41,8 @@
                 <div class="tile"><span>Ringen</span><b id="tR">–</b></div>
                 <div class="tile"><span>Status</span><b id="tS">Grond</b></div>
             </div>
-            <div class="card">
-                <div class="row">
-                    <h2>Opdracht</h2><select id="level" aria-label="Level kiezen"></select>
-                </div>
-                <p class="goal" id="goal"></p>
-                <ul class="checks" id="checks"></ul>
             </div>
-            <div class="card">
+            <div class="card" id="logCard">
                 <h2>Missielog</h2>
                 <ol id="log" role="log" aria-label="Missielog">
                     <li class="empty">Nog niets gevlogen.</li>
@@ -57,9 +50,41 @@
                 <p class="small">Sleep in de zaal om rond te kijken; zoom met scrollen, knijpen of de knoppen + en −. Kies bij Camera "Vanuit de drone" om te zien wat de drone ziet. Je start op platform H en
                     kijkt naar voren: x is rechts, y is vooruit, in cm.</p>
             </div>
+            <div class="card" id="realCard">
+                <div class="row">
+                    <h2>Naar je echte Tello</h2><button id="py">Kopieer als Python</button>
+                </div>
+                <p class="small" style="margin-top:0">Python-code uit de simulator werkt ongewijzigd met de echte drone
+                    (<code>pip install djitellopy</code>). Code en blokken worden eerst omgezet naar Python.</p>
+                <label class="ip">IP van mijn drone
+                    <input id="droneIp" inputmode="decimal" autocomplete="off" spellcheck="false"
+                        placeholder="bijv. 192.168.50.103" aria-describedby="ipHelp">
+                </label>
+                <p class="small" id="ipHelp">Staat op de sticker van je drone. Bij het kopiëren komt het in
+                    <code>Tello("…")</code>. Laat het leeg als je laptop direct met de wifi van de drone verbonden is.</p>
+                <pre id="pyout" hidden></pre>
+            </div>
+            <div class="card" id="lesCard" hidden>
+                <h2>Lespakket maken (docent)</h2>
+                <p class="small">Vink de levels aan die je klas mag doen. Studenten met de link zien alleen die levels
+                    (plus Vrij oefenen), in de volgorde van de leerlijn, en spelen ze één voor één vrij.</p>
+                <div id="lesPick"></div>
+                <label class="ip">Link voor de klas
+                    <input id="lesLink" readonly>
+                </label>
+                <div class="btns"><button id="lesCopy" type="button">Kopieer link</button></div>
+                <p class="small">De link verwijst naar de plek waar je de simulator nu opent. Zet de simulator dus eerst
+                    op een plek waar ook studenten bij kunnen, zoals de schoolserver.</p>
+            </div>
         </section>
         <section class="col">
-            <div class="card">
+            <div class="card brief">
+                <p class="chap" id="lvChap"></p>
+                <h2 id="lvTitle">Opdracht</h2>
+                <p class="goal" id="goal"></p>
+                <ul class="checks" id="checks"></ul>
+            </div>
+            <div class="card" id="edCard">
                 <div class="row">
                     <div class="tabs" role="tablist"><button role="tab" id="tabP" aria-controls="edP"
                             aria-selected="true">Python</button><button role="tab" id="tabC" aria-controls="edC"
@@ -86,7 +111,7 @@
                 <div class="btns"><button id="run" class="pri">Missie starten</button><button id="stop" disabled>Stop en
                         land</button><button id="reset">Opnieuw beginnen</button></div>
                 <div class="btns" id="convRow" hidden><button id="conv">Toon als code</button></div>
-                <p class="small">Nu: <span id="now">–</span><span id="pystat"></span></p>
+                <p class="small status"><span>Nu: <span id="now">–</span></span><span id="pystat"></span></p>
                 <details>
                     <summary>Hoe werkt het?</summary>
                     <p class="small"><b>Python:</b> schrijf echte djitellopy-code, precies zoals voor de echte drone. Je
@@ -113,20 +138,6 @@
                     regel op de plek van je cursor in je code te zetten; het getal staat dan al geselecteerd zodat je
                     het meteen kunt aanpassen.</p>
                 <div class="lib" id="lib"></div>
-            </div>
-            <div class="card">
-                <div class="row">
-                    <h2>Naar je echte Tello</h2><button id="py">Kopieer als Python</button>
-                </div>
-                <p class="small" style="margin-top:0">Python-code uit de simulator werkt ongewijzigd met de echte drone
-                    (<code>pip install djitellopy</code>). Code en blokken worden eerst omgezet naar Python.</p>
-                <label class="ip">IP van mijn drone
-                    <input id="droneIp" inputmode="decimal" autocomplete="off" spellcheck="false"
-                        placeholder="bijv. 192.168.50.103" aria-describedby="ipHelp">
-                </label>
-                <p class="small" id="ipHelp">Staat op de sticker van je drone. Bij het kopiëren komt het in
-                    <code>Tello("…")</code>. Laat het leeg als je laptop direct met de wifi van de drone verbonden is.</p>
-                <pre id="pyout" hidden></pre>
             </div>
         </section>
     </main>

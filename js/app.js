@@ -3,16 +3,18 @@
 const S=Flight.S,ctl=Flight.ctl;
 const levelSel=$('#level'),logEl=$('#log'),checksEl=$('#checks'),code=$('#code');
 const world=createWorld($('#scene'));
-const pyStatus=t=>{$('#pystat').textContent=' · '+t;};
+const pyStatus=t=>{$('#pystat').textContent=t;};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const done=new Set((store.get('tello-done')||'').split(',').filter(Boolean));
 const q=new URLSearchParams(location.search),DOCENT=q.has('docent')||q.has('alles'); /* docentlink: Tello-simulator.html?docent (alles werkt ook): alles open + oplossingknop */
 if(DOCENT){const sc=document.createElement('script');sc.src='js/solutions.js';sc.onload=()=>setMode(mode);document.body.appendChild(sc);}
+/* Lespakket van de docent: ?les=1a,1b,3a toont alleen die levels (plus Vrij oefenen), in de volgorde van de leerlijn. */
+const les=q.get('les')?.split(','),PATH=les?LEVELS.filter(l=>!l.checks.length||les.includes(l.id)):LEVELS;
 /* Open als het vorige level gehaald is of niets te halen heeft (zoals Vrij oefenen). */
-function unlocked(l){const i=LEVELS.indexOf(l),prev=LEVELS[i-1];return DOCENT||!prev||!prev.checks.length||done.has(prev.id);}
+function unlocked(l){const i=PATH.indexOf(l),prev=PATH[i-1];return DOCENT||!prev||!prev.checks.length||done.has(prev.id);}
 const modesOf=l=>(l.modes||['python']).filter(m=>m!=='blocks'||Blocks);
-const saved=LEVELS.find(l=>l.id===store.get('tello-level'));
-let LV=saved&&unlocked(saved)?saved:LEVELS[0],mode='python';
+const saved=PATH.find(l=>l.id===store.get('tello-level'));
+let LV=saved&&unlocked(saved)?saved:PATH[0],mode='python';
 
 /* ---------- meldingen ---------- */
 function say(t,k){const m=$('#msg');m.textContent=t;m.className='hud'+(k?' '+k:'');}
@@ -31,8 +33,11 @@ if(!world)say('De 3D-weergave kon niet laden. Controleer je internetverbinding e
 /* ---------- levels ---------- */
 function fillLevels(){
  levelSel.innerHTML='';
- for(const l of LEVELS){const o=document.createElement('option'),open=unlocked(l);o.value=l.id;o.disabled=!open;
-  o.textContent=(done.has(l.id)?'✓ ':open?'':'🔒 ')+l.name;levelSel.appendChild(o);}
+ let grp=null; /* per hoofdstuk een groep in de keuzelijst */
+ for(const l of PATH){
+  if(grp?.label!==CHAPTERS[l.ch]){grp=document.createElement('optgroup');grp.label=CHAPTERS[l.ch];levelSel.appendChild(grp);}
+  const o=document.createElement('option'),open=unlocked(l);o.value=l.id;o.disabled=!open;
+  o.textContent=(done.has(l.id)?'✓ ':open?'':'🔒 ')+l.name;grp.appendChild(o);}
  levelSel.value=LV.id;}
 const pyDefault=()=>typeof LV.py==='function'?LV.py():LV.py;
 const loadPy=()=>{if(LV.py)PyEditor.open('tello-py-'+LV.id,pyDefault);};
@@ -43,10 +48,11 @@ function showModes(){
  setMode(ms[0]);}
 function reset(quiet){
  Flight.reset(LV);world?.reset(LV,Flight.tables);
+ $('#lvChap').textContent=LV.ch?CHAPTERS[LV.ch]:'';$('#lvTitle').textContent=LV.name;
  $('#goal').textContent=LV.goal;showChecks(null);
  if(!quiet)say(LV.random?'Nieuwe vlucht: de tafel staat nu ergens anders.':'Klaar voor een nieuwe vlucht.');}
 levelSel.addEventListener('change',()=>{
- LV=LEVELS.find(l=>l.id===levelSel.value)||LEVELS[0];store.set('tello-level',LV.id);loadPy();showModes();reset(true);
+ LV=PATH.find(l=>l.id===levelSel.value)||PATH[0];store.set('tello-level',LV.id);loadPy();showModes();reset(true);
  logEl.innerHTML='<li class="empty">Nog niets gevlogen.</li>';say('Lees de opdracht en klik op Missie starten.');});
 
 /* ---------- editors en tabs ---------- */
@@ -125,7 +131,7 @@ function finish(m){
  if(LV.checks.length&&LV.checks.every(([,f])=>f(res))){
   say(`${LV.name} gehaald!`,'ok');log('Level gehaald!','ok');
   if(!done.has(LV.id)){done.add(LV.id);store.set('tello-done',[...done].join(','));fillLevels();
-   const next=LEVELS[LEVELS.indexOf(LV)+1];if(next)log(`${next.name} is nu open.`,'ok');}}
+   const next=PATH[PATH.indexOf(LV)+1];if(next)log(`${next.name} is nu open.`,'ok');}}
  else if(LV.checks.length)say('Missie klaar, maar nog niet alles in de checklist is groen.','bad');
  else say('Missie voltooid!','ok');}
 $('#run').addEventListener('click',run);
@@ -133,6 +139,23 @@ $('#stop').addEventListener('click',()=>{ctl.stopReq=true;});
 let resetAfter=false; /* Opnieuw beginnen tijdens een missie: eerst stoppen/landen, dan resetten */
 $('#reset').addEventListener('click',()=>{if(ctl.running){ctl.stopReq=true;resetAfter=true;}else reset();});
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=performance.now();else Flight.resume(hiddenAt);});
+
+/* ---------- lespakket maken (docent) ---------- */
+if(DOCENT){
+ const pick=$('#lesPick'),link=$('#lesLink'),copy=$('#lesCopy');
+ CHAPTERS.forEach((name,ch)=>{
+  const ls=LEVELS.filter(l=>l.ch===ch&&l.checks.length);if(!ls.length)return;
+  const fs=document.createElement('fieldset'),lg=document.createElement('legend');lg.textContent=name;fs.append(lg);
+  for(const l of ls){const lb=document.createElement('label'),cb=document.createElement('input');
+   cb.type='checkbox';cb.value=l.id;cb.checked=!les||les.includes(l.id);lb.append(cb,' '+l.name);fs.append(lb);}
+  pick.append(fs);});
+ const update=()=>{const ids=[...pick.querySelectorAll('input:checked')].map(c=>c.value);
+  link.value=ids.length?location.href.split(/[?#]/)[0]+'?les='+ids.join(','):'';copy.disabled=!ids.length;};
+ pick.addEventListener('change',update);update();
+ copy.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(link.value);say('Link gekopieerd. Zet hem in de ELO.','ok');}
+  catch(_){link.select();say('Kopiëren lukte niet. De link is geselecteerd: kopieer hem met Cmd/Ctrl+C.','bad');}});
+ $('#lesCard').hidden=false;}
 
 /* ---------- export naar Python ---------- */
 const ipEl=$('#droneIp'),IP_RE=/^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/;
